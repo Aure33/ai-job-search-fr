@@ -1,0 +1,74 @@
+# Template: html-monocolonne (cover letter)
+
+- **Type:** cover letter
+- **Source extension:** `.html`
+- **Engine/toolchain:** Chromium headless via Playwright (`tools/render_pdf.py`)
+- **Registered:** 2026-09-03
+- **Language:** French
+
+## Compile command
+
+    .venv/bin/python tools/render_pdf.py <file>.html <file>.pdf --pages 1
+
+The `--pages 1` is the length check: the renderer exits non-zero if the letter
+spills, so a two-page letter cannot pass silently.
+
+Add `--screenshot <file>.png` for visual review.
+
+**No fallback renderer** — same rule as the CV template. If Chromium is missing,
+`render_pdf.py` exits 2 with the install command rather than degrading to a
+second engine that would paginate differently.
+
+## Style rules
+
+- **French closing formula.** The template ships
+  *"Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations
+  distinguées."* Match the salutation to the closing: if the recipient is named
+  and addressed as "Madame Dupont", the closing must repeat that form, not
+  "Madame, Monsieur".
+- Addressed to a named person when the posting gives one; otherwise
+  "À l'attention du responsable du recrutement".
+- Place and date in French format: `Bordeaux, le 3 septembre 2026`.
+- Body paragraphs are justified with hyphenation on.
+
+## Bullet lists
+
+Lists inside `.body` inherit the body font, size and line-height by design.
+
+This is the HTML answer to the stock LaTeX template's worst pitfall, where
+`\lettercontent{}` could not wrap an `itemize` and moving the list outside it
+silently changed the font. Here there is nothing to do — but do not add a list
+style that diverges from the surrounding text, or the same defect returns.
+
+## Density knobs
+
+| Knob | Default | Floor |
+|---|---|---|
+| `body font-size` | `10.6pt` | `10pt` |
+| `body line-height` | `1.5` | `1.4` |
+| `@page margin` | `20mm 20mm 18mm` | `15mm` |
+
+A letter that spills is almost always too long rather than too loose: **cut a
+paragraph before dropping below the floors.** Four body paragraphs is the design
+target; five is usually a sign the letter is repeating the CV.
+
+## Page limit
+
+**Exactly 1 page**, signature block included. `.closing` carries
+`break-inside: avoid` so the closing formula and the signature can never be
+split from each other by a page break.
+
+## Placeholders
+
+`[FULL_NAME]`, `[ADDRESS_CITY]`, `[PHONE]`, `[EMAIL]`, `[LINKEDIN]`,
+`[COMPANY_NAME]`, `[RECIPIENT_NAME]`, `[COMPANY_ADDRESS]`, `[CITY]`, `[DATE]`,
+`[SUBJECT]`, `[SALUTATION]`, `[PARAGRAPH_1]` … `[PARAGRAPH_4]`,
+`[CLOSING_FORMULA]`.
+
+## Known pitfalls
+
+- **`.body ul` must not get its own font.** See "Bullet lists" above.
+- **Salutation and closing must agree.** Mismatching them is the most common
+  review finding on French cover letters.
+- **Margins live in `@page` only** — `render_pdf.py` passes zero to Chromium so
+  the two cannot stack.

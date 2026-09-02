@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>[FULL_NAME] — CV</title>
+<style>
+/* ==========================================================================
+   CV mono-colonne — rendu par Chromium headless (tools/render_pdf.py)
+
+   CONTRAINTE STRUCTURELLE, NON NÉGOCIABLE : une seule colonne.
+   L'ordre du DOM est l'ordre de lecture, et c'est exactement l'ordre dans
+   lequel un ATS extrait le texte. Le CV deux colonnes qui a précédé ce
+   template s'extrayait dans le désordre ("PROFIL / FORMATION / EXPÉRIENCE"
+   d'affilée, puis les contenus mélangés) parce que la barre latérale portait
+   de l'information.
+
+   Sont donc proscrits pour du contenu : le positionnement hors flux, les
+   flottants, une grille multi-colonnes, et toute barre laterale. Les
+   coordonnees, les competences et les langues descendent dans le flux
+   principal. (Le test tests/test_document_guidance.py verifie cette regle.)
+   ========================================================================== */
+
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+:root {
+  --ink:      #1a1a1a;
+  --muted:    #55606a;
+  --accent:   #1f4e79;
+  --rule:     #d4d9de;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+body {
+  margin: 0;
+  /* Pile système : aucune ressource externe, donc aucun téléchargement au
+     rendu et un fichier réellement autonome. */
+  font-family: "Source Sans Pro", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  /* --- RÉGLAGES DE DENSITÉ ---
+     Ce sont les quatre valeurs à ajuster en premier quand le CV déborde de
+     quelques lignes : font-size et line-height ici, puis `section
+     margin-top` et `.entry margin-bottom` plus bas. Elles tiennent une page
+     entière de contenu en plus ou en moins sans toucher à la structure.
+     Plancher lisible : 9.6pt / 1.3. En dessous, couper du contenu plutôt que
+     de rétrécir — voir la règle de coupe pondérée dans 05-cv-templates.md. */
+  font-size: 10pt;
+  line-height: 1.25;
+  color: var(--ink);
+  background: #fff;
+}
+
+/* ---------- En-tête ---------- */
+
+header { margin-bottom: 9px; }
+
+h1 {
+  font-size: 19pt;
+  line-height: 1.1;
+  letter-spacing: .2px;
+  margin: 0 0 2px;
+  font-weight: 700;
+}
+
+.title {
+  font-size: 11pt;
+  color: var(--accent);
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+/* Les coordonnées sont du TEXTE, en flux, jamais des icônes seules : un ATS
+   ne lit pas une icône, et un e-mail porté uniquement par un lien hypertexte
+   est invisible pour lui. */
+.contact {
+  font-size: 9.6pt;
+  color: var(--muted);
+  margin: 0;
+}
+.contact a { color: inherit; text-decoration: none; }
+.contact span:not(:last-child)::after {
+  content: " · ";
+  color: var(--rule);
+}
+
+/* ---------- Sections ---------- */
+
+section { margin-top: 9px; }
+
+h2 {
+  font-size: 10pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .9px;
+  color: var(--accent);
+  margin: 0 0 5px;
+  padding-bottom: 2px;
+  border-bottom: 1.2px solid var(--accent);
+  /* Un titre de section ne reste jamais seul en bas de page. */
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+p { margin: 0 0 6px; }
+
+.summary { margin: 0; text-align: justify; }
+
+/* ---------- Entrées (expérience, formation) ---------- */
+
+.entry {
+  margin-bottom: 6px;
+  /* Une entrée ne se coupe jamais entre son titre et ses puces : c'est
+     l'équivalent HTML du \needspace de l'ancien template LaTeX. */
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.entry:last-child { margin-bottom: 0; }
+
+.entry-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+/* Note : ce flex ne met en regard qu'un intitulé et une date sur UNE ligne.
+   Ce n'est pas une mise en page à deux colonnes — l'ordre du DOM (intitulé
+   puis date) reste l'ordre d'extraction. */
+
+.role { font-weight: 700; font-size: 10.2pt; }
+
+.dates {
+  font-size: 9.4pt;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.org {
+  font-size: 9.9pt;
+  color: var(--muted);
+  margin: 1px 0 3px;
+}
+
+ul {
+  margin: 3px 0 0;
+  padding-left: 15px;
+}
+li { margin-bottom: 2px; }
+li::marker { color: var(--accent); }
+
+/* ---------- Compétences et langues : en flux, pas en barre latérale ---------- */
+
+.skill-line {
+  margin: 0 0 4px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.skill-label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.note {
+  font-size: 9.2pt;
+  color: var(--muted);
+  font-style: italic;
+  margin-top: 7px;
+}
+</style>
+</head>
+<body>
+
+<!-- ORDRE DU DOM = ORDRE DE LECTURE = ORDRE D'EXTRACTION ATS.
+     Ne jamais réordonner visuellement avec du CSS. -->
+
+<header>
+  <h1>[FULL_NAME]</h1>
+  <p class="title">[JOB_TITLE]</p>
+  <!-- E-mail et téléphone en texte littéral : c'est ce qu'un ATS sait lire. -->
+  <p class="contact">
+    <span>[CITY]</span><span>[PHONE]</span><span>[EMAIL]</span><span>[LINKEDIN]</span><span>[GITHUB]</span>
+  </p>
+</header>
+
+<section>
+  <h2>Profil</h2>
+  <p class="summary">[PROFILE_STATEMENT]</p>
+</section>
+
+<section>
+  <h2>Expérience professionnelle</h2>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">[ROLE_1]</span>
+      <span class="dates">[DATES_1]</span>
+    </div>
+    <div class="org">[COMPANY_1] · [LOCATION_1]</div>
+    <ul>
+      <li>[BULLET_1_1]</li>
+      <li>[BULLET_1_2]</li>
+      <li>[BULLET_1_3]</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">[ROLE_2]</span>
+      <span class="dates">[DATES_2]</span>
+    </div>
+    <div class="org">[COMPANY_2] · [LOCATION_2]</div>
+    <ul>
+      <li>[BULLET_2_1]</li>
+      <li>[BULLET_2_2]</li>
+      <li>[BULLET_2_3]</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">[ROLE_3]</span>
+      <span class="dates">[DATES_3]</span>
+    </div>
+    <div class="org">[COMPANY_3] · [LOCATION_3]</div>
+    <ul>
+      <li>[BULLET_3_1]</li>
+      <li>[BULLET_3_2]</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Compétences</h2>
+  <p class="skill-line"><span class="skill-label">[SKILL_LABEL_1] :</span> [SKILL_LIST_1]</p>
+  <p class="skill-line"><span class="skill-label">[SKILL_LABEL_2] :</span> [SKILL_LIST_2]</p>
+  <p class="skill-line"><span class="skill-label">[SKILL_LABEL_3] :</span> [SKILL_LIST_3]</p>
+  <p class="skill-line"><span class="skill-label">[SKILL_LABEL_4] :</span> [SKILL_LIST_4]</p>
+</section>
+
+<section>
+  <h2>Projets</h2>
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">[PROJECT_1]</span>
+    </div>
+    <ul>
+      <li>[PROJECT_1_DESC]</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Formation</h2>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">[DEGREE_1]</span>
+      <span class="dates">[DEGREE_DATES_1]</span>
+    </div>
+    <div class="org">[SCHOOL_1]</div>
+  </div>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">[DEGREE_2]</span>
+      <span class="dates">[DEGREE_DATES_2]</span>
+    </div>
+    <div class="org">[SCHOOL_2]</div>
+  </div>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">[DEGREE_3]</span>
+      <span class="dates">[DEGREE_DATES_3]</span>
+    </div>
+    <div class="org">[SCHOOL_3]</div>
+  </div>
+</section>
+
+<section>
+  <h2>Langues</h2>
+  <p class="skill-line"><span class="skill-label">[LANGUAGE_1] :</span> [LEVEL_1]</p>
+  <p class="skill-line"><span class="skill-label">[LANGUAGE_2] :</span> [LEVEL_2]</p>
+</section>
+
+<p class="note">Références disponibles sur demande.</p>
+
+</body>
+</html>

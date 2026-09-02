@@ -60,9 +60,11 @@ How well do the required/preferred skills align with the candidate's capabilitie
 | 40-59 | Partial match, significant upskilling needed |
 | 0-39 | Fundamental mismatch |
 
-**Strong match areas:** [YOUR_PRIMARY_SKILLS]
-**Moderate match areas:** [YOUR_SECONDARY_SKILLS]
-**Weak match areas:** [SKILLS_YOU_LACK]
+**Strong match areas:** test automation (Robot Framework, Selenium, Playwright), performance and load testing, Java back-end, Vue.js and React front-end, Agile/Scrum delivery.
+
+**Moderate match areas:** Python, Node.js, TypeScript, SQL, C#, Next.js, Symfony, applied AI / LLM integration (Claude API, MCP, agents/skills) — real but shorter exposure than the test-automation core.
+
+**Weak match areas:** PHP, Angular, VBA, TanStack (listed as "notions" on the CV — working knowledge, never to be claimed as proficiency). Also absent from the record: cloud platforms (AWS/GCP/Azure), containers and orchestration (Docker/Kubernetes), CI/CD tooling by name, mobile development, and data engineering / MLOps. A posting that centres on any of these is a genuine gap to acknowledge, not to paper over.
 
 ### 2. Experience Match (0-100)
 Does work history align with what they're looking for? Match on the function and nature of the work performed, not the literal job title - a "Data Consultant" and a "Data Scientist" role can be functionally identical.
@@ -74,9 +76,29 @@ Does work history align with what they're looking for? Match on the function and
 | 40-59 | Adjacent experience, would need to make the case |
 | 0-39 | Unrelated experience |
 
-**Strong:** [YOUR_DIRECT_EXPERIENCE_DOMAINS]
-**Moderate:** [YOUR_ADJACENT_EXPERIENCE]
-**Entry-level:** [ROLES_WITH_LIMITED_EXPERIENCE]
+**Role-type priority — this governs how a good score is acted on, not just computed.**
+Target order: **(1) web development, (2) applied AI / AI development, (3) test automation and
+QA, last.** Two years of continuous QA is what this search exists to move away from. A QA
+posting that scores well is still a QA posting: rank it honestly, but never present it ahead
+of a comparable dev or AI role, and say plainly in the summary that it is the fallback track.
+
+**Strong:** full-stack, front-end and back-end web developer roles in a team practising Agile;
+and — as the third-priority safety net — QA automation engineer / SDET / test engineer roles — this is exactly the DGFIP-then-DEKRA trajectory, with the test-automation thread running through both.
+
+**Moderate:** back-end developer (Java-leaning), front-end developer (Vue/React), junior developer roles in an ESN, applied-AI/LLM integration roles that accept a developer background.
+
+**Entry-level:** anything requiring lead/senior scope, architecture ownership, people management, or a specialism not in the record (data engineering, MLOps, DevOps/SRE, cloud, mobile).
+
+**Seniority calibration — read before scoring.** Aurélien is finishing a Mastère 2 with roughly
+**three and a half years of continuous work-study** (DGFIP April 2023–August 2024, DEKRA since
+October 2024) and is seeking his **first CDI**. Two rules follow:
+
+1. **Apprenticeship time is real experience.** A posting asking for "2 ans d'expérience" is a
+   reasonable target, not a disqualifier, and must never be scored as a gap on its own — the
+   work was paid, in-team, and on production concerns. Say so plainly in drafts.
+2. **Do not oversell it either.** He has not held a permanent role, and postings written for a
+   confirmed profile (5+ years, tech lead, ownership of an architecture) are genuine stretches.
+   Score them as such rather than stretching the record to fit.
 
 ### 3. Behavioral/Culture Fit (0-100)
 Does the role and company culture match the behavioral profile?
@@ -87,6 +109,23 @@ Does the role and company culture match the behavioral profile?
 | 60-79 | Mixed signals but mostly compatible |
 | 40-59 | Some friction areas |
 | 0-39 | Significant culture mismatch |
+
+**Culture-fit criteria specific to Aurélien** (from the 2026-09-03 interview, see
+`02-behavioral-profile.md`):
+
+> **"Autonomie" on its own is filler.** It appears in roughly every other French posting and
+> means nothing. **Never penalise a posting for the word alone** — doing so would discard
+> good roles. Penalise only the specific phrases below, which describe an actually isolated
+> position.
+
+| Signal in the posting | Read it as |
+|---|---|
+| **"seul sur ton périmètre"**, **"tu seras LE référent"**, **"création de poste"**, **"tu structureras la pratique de zéro"**, **"premier profil QA de l'équipe"** | **Negative.** These describe isolation, which is exactly what he is leaving after two solo years at DEKRA. Not a deal-breaker — he performs well in it — but never score it as a match merely because his record proves he can. |
+| The bare word "autonomie", "autonome", "esprit d'initiative" | **Neutral. Ignore it.** Boilerplate, not information. |
+| **Équipe constituée**, **mentorat**, **revue de code**, **pair programming**, **onboarding structuré**, **"tu rejoins une squad de N développeurs"** | **Positive, and a genuine draw.** This is what he is actively looking for; weight it up and name it in the `/rank` summary. |
+| Clear priorities, a product that ships | **Positive.** Work cancelled after weeks of effort is his most emphatic irritant. |
+| Signs of churn, shifting roadmaps, features built then dropped | **Genuine red flag for him specifically.** Worth checking reviews for. |
+| Repetitive scope with no progression path | **Negative** — the core reason he is leaving continuous QA. |
 
 **Red flags to research:** Department disorganization, work dominated by maintenance over development, poor chemistry with leadership, culture mismatches. Check reviews, media coverage, LinkedIn connections, and network contacts for insider perspective.
 
@@ -107,19 +146,29 @@ Does this role advance career goals and contain tasks that energize?
 | 0-39 | Dead end or backwards step |
 
 **Career goals:**
-- [YOUR_CAREER_GOAL_1]
-- [YOUR_CAREER_GOAL_2]
-- [YOUR_CAREER_GOAL_3]
+- Land a first CDI, starting early October 2026
+- Keep the dual profile — build features *and* own their quality — rather than being boxed into
+  one side of it
+- Grow technically on ambitious projects, in a team where there is someone to learn from
+- Move applied AI (Claude API, MCP, agents) from side interest toward professional work
 
 **Motivation filter:** Evaluate not just whether you *can* do the tasks, but whether the tasks will *energize* you. Consider:
-- Tasks that energize: [YOUR_ENERGIZING_TASKS]
-- Tasks that drain: [YOUR_DRAINING_TASKS]
+- Tasks that energize: test automation and making quality measurable, full-stack feature work,
+  applied AI tooling *[partly inferred from the CV's own framing — confirm]*
+- Tasks that drain: *(not recorded — ask rather than assume; see 02-behavioral-profile.md)*
 - Non-task factors: leadership style, department culture, company values, degree of autonomy
 
 **Life situation alignment:** Consider personal constraints:
-- **Security**: [YOUR_FINANCIAL_SITUATION_CONTEXT]
-- **Flexibility**: [YOUR_SCHEDULE_CONSTRAINTS]
-- **Professional development**: [YOUR_GROWTH_PRIORITIES]
+- **Security**: seeking a first permanent contract; CDD and intérim are hard deal-breakers, so
+  contract type is a gate rather than a scoring dimension
+- **Salary floor — a gate, not a score.** A posting whose stated range falls **below
+  33 000 € gross/year** is filtered out. Where the posting states no range, do not infer one
+  and do not exclude it. This figure is an internal threshold: it never appears in a CV, a
+  cover letter, an application form, or any text sent to an employer
+- **Flexibility**: Bordeaux-based; beyond ~45 minutes' commute a role needs remote work to be
+  viable. Night on-call duty is a deal-breaker
+- **Professional development**: growth and skill-building are stated motivations — weigh
+  mentoring, code review culture and training budget as real signals, not perks
 
 ### 6. Salary Benchmark (Optional)
 

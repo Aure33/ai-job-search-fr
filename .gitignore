@@ -44,6 +44,10 @@ linkedin_Profile.pdf
 .DS_Store
 Thumbs.db
 
+# WSL alternate data streams. Windows tags every file copied into WSL with a
+# `<name>:Zone.Identifier` companion; they are noise, never content.
+*:Zone.Identifier
+
 # Editor
 .vscode/
 .idea/

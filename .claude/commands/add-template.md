@@ -1,6 +1,6 @@
 # /add-template - Register a Custom CV or Cover Letter Template
 
-You are helping the user register their own CV or cover letter template with the AI Job Search framework — LaTeX, Typst, or any other toolchain that compiles to PDF from the command line. The framework ships with moderncv (banking style) for CVs and a custom `cover.cls` for cover letters. This command lets the user swap in their own template: store the template files, capture usage instructions (source extension, compile command, fonts, style rules, page limits), verify the template compiles, and wire it into the `/apply` workflow so every future application uses it.
+You are helping the user register their own CV or cover letter template with the AI Job Search framework — HTML+CSS, Typst, or any other toolchain that renders to PDF from the command line. This fork ships `html-monocolonne` for both CVs and cover letters, rendered by headless Chromium (`tools/render_pdf.py`); the LaTeX toolchain the framework originally shipped has been removed. This command lets the user swap in their own template: store the template files, capture usage instructions (source extension, compile command, fonts, style rules, page limits), verify the template compiles, and wire it into the `/apply` workflow so every future application uses it.
 
 `$ARGUMENTS` may contain a subcommand, a file path, or nothing.
 
@@ -24,7 +24,7 @@ Use Glob with `templates/**/TEMPLATE.md` to find registered templates. For each,
 
 | Name | Type | Source | Toolchain | Fonts | Active |
 |------|------|--------|-----------|-------|--------|
-| <name> | CV / Cover letter | .tex/.typ/... | lualatex/typst/... | <main font> | yes/no |
+| <name> | CV / Cover letter | .html/.typ/... | chromium/typst/... | <main font> | yes/no |
 ```
 
 A template is **active** if `05-cv-templates.md` (CV) or `06-cover-letter-templates.md` (cover letter) contains an `ACTIVE-TEMPLATE` managed block naming it. If no custom templates exist, say so and explain that `/add-template` registers one. Stop here.
@@ -41,7 +41,7 @@ If `$ARGUMENTS` contains `--use <name>`:
    - **Type:** `CV` or `Cover letter`
    - **Source extension:** e.g. `.tex`, `.typ`
    - **Compile command:** the full declared command
-   - **Engine/toolchain:** e.g. `lualatex`, `typst` (display label)
+   - **Engine/toolchain:** e.g. `chromium`, `typst` (display label)
    - **Page limit:** `<N> page(s)`
    - **Fonts:** the full font summary line
 6. Derive the template folder from the manifest path and verify `template<source-extension>` exists in the same folder. If it is missing, stop with an error; the template registration is incomplete.
@@ -75,7 +75,7 @@ Collect:
 1. **Name** - short kebab-case identifier (e.g. `awesome-cv`, `classic-serif`). Must not collide with an existing folder in `templates/`.
 2. **Source extension** - the main file's extension (`.tex`, `.typ`, ...), inferred from the provided source file.
 3. **Compile command** - the full command `/apply` and Step 4's test compile will run, using `<file>` (no extension) as the placeholder for the output basename:
-   - **`.tex` source**: infer the engine the same way as before - if the source uses `fontspec` or loads font files by path, it requires `xelatex` or `lualatex`; tell the user this rather than letting them pick `pdflatex`. Render as `lualatex -interaction=nonstopmode <file>.tex` (or the appropriate engine).
+   - **`.html` source**: render with `.venv/bin/python tools/render_pdf.py <file>.html <file>.pdf --pages N`, where N is the template's page limit. The renderer enforces the count and exits non-zero on a mismatch, so the render doubles as the length check. **Warn the user about two things:** the document must be self-contained (inline CSS, a system font stack or `@font-face`, images as data URIs — `render_pdf.py` loads over `file://` and nothing external will resolve), and **a single-column layout is strongly recommended** because the DOM order is the order an ATS extracts text in. A multi-column CV extracts scrambled; if they insist on one, say so plainly and note it in the manifest's Known pitfalls.
    - **`.typ` source**: default to `typst compile <file>.typ <file>.pdf` - Typst has a single binary, no engine choice.
    - **Anything else**: no built-in guidance; ask the user for the exact compile command.
 4. **Fonts** - which font(s) the template uses and where they come from:
@@ -83,7 +83,7 @@ Collect:
    - **System / distribution fonts**: record the font name and note that the user's machine must have it installed.
 5. **Style rules** - anything the drafter must preserve when filling the template: color scheme, section order, heading style, spacing conventions, bullet formatting, date format.
 6. **Page limit** - hard page count for the compiled PDF. Default: **2 pages** for a CV, **1 page** for a cover letter. `/apply`'s compile-and-inspect loop enforces this.
-7. **Known pitfalls** (optional) - macros/rules that break with certain content (like the stock template's `\lettercontent{}`/`itemize` interaction), characters that need escaping, sections that must not be reordered.
+7. **Known pitfalls** (optional) - rules that break with certain content, characters that need escaping (in HTML: a bare `<` or `&` truncates a line silently, because Chromium repairs the markup and renders anyway), sections that must not be reordered.
 
 ---
 
@@ -106,14 +106,14 @@ Write into it:
 
 - **Type:** CV | Cover letter
 - **Source extension:** .tex | .typ | ...
-- **Engine/toolchain:** lualatex | xelatex | pdflatex | typst | <other> (display label only)
+- **Engine/toolchain:** chromium | typst | <other> (display label only)
 - **Page limit:** <N> page(s)
 - **Fonts:** <main font> (<bundled in fonts/ | system font - must be installed>)
 - **Class/packages:** <documentclass/imports and any non-standard packages, or "standard">
 
 ## Compile command
 
-    cd <output dir> && <the full declared command, e.g. lualatex -interaction=nonstopmode <file>.tex or typst compile <file>.typ <file>.pdf>
+    <the full declared command, e.g. .venv/bin/python tools/render_pdf.py <file>.html <file>.pdf --pages 2 or typst compile <file>.typ <file>.pdf>
 
 ## Style rules
 
@@ -171,7 +171,7 @@ Insert (or replace, if one exists) this block immediately after the file's H1 ti
 Rules:
 
 - Exactly **one** managed block per guidance file. Replace the whole block between the `BEGIN`/`END` markers when switching templates; never stack blocks.
-- **`--use default`**: remove the managed block entirely. The stock moderncv / cover.cls guidance below it is untouched and takes over again.
+- **`--use default`**: remove the managed block entirely. Note that this fork has **no stock fallback** — the LaTeX templates were removed — so dropping the block leaves `/apply` with no template. Warn the user and confirm before doing it.
 - Do not modify anything outside the markers.
 
 ---
@@ -189,7 +189,7 @@ Present a summary:
 > Useful follow-ups:
 > - `/add-template --list` — see all registered templates
 > - `/add-template --use <other-name>` — switch templates
-> - `/add-template --use default` — go back to the stock <moderncv | cover.cls> template
+> - `/add-template --use default` — remove the active template (this fork has no stock fallback)
 
 ---
 

@@ -68,13 +68,72 @@ Read only the reference files you do not yet have:
 - `.claude/skills/job-application-assistant/05-cv-templates.md`
 - `.claude/skills/job-application-assistant/06-cover-letter-templates.md`
 
-**Resolve the active template (do this once, reuse everywhere below):** if `05-cv-templates.md` or `06-cover-letter-templates.md` opens with an `ACTIVE-TEMPLATE` managed block (inserted by `/add-template`), read its declared **source extension** and **compile command** — these override the stock `.tex`/lualatex (CV) and `.tex`/xelatex (cover letter) defaults for the rest of this workflow. Call these `<CV_EXT>`/`<CV_COMPILE>` and `<COVER_EXT>`/`<COVER_COMPILE>`; where no block is present, they default to `.tex`, the stock lualatex command, and the stock xelatex command respectively. Every `.tex` reference below is really `<CV_EXT>` or `<COVER_EXT>` — stock behavior is unchanged, this only matters when a custom template is active.
+**Resolve the active template (do this once, reuse everywhere below):** `05-cv-templates.md` and `06-cover-letter-templates.md` each open with an `ACTIVE-TEMPLATE` managed block. Read its declared **source extension** and **compile command**. Both currently declare `html-monocolonne`: source extension `.html`, rendered by `.venv/bin/python tools/render_pdf.py <file>.html <file>.pdf --pages N` through headless Chromium. Call these `<CV_EXT>`/`<CV_COMPILE>` and `<COVER_EXT>`/`<COVER_COMPILE>`. **This repository no longer has a LaTeX toolchain** — if you ever find a `.tex` instruction in these prompts, it is a leftover and the `ACTIVE-TEMPLATE` block wins.
 
 Also read the most recent existing CV and cover letter files for concrete structural reference (one of each is enough):
 - Read any existing `cv/main_*<CV_EXT>` file as a structural reference
 - Read any existing `cover_letters/cover_*<COVER_EXT>` or `cover_letters/Cover_*<COVER_EXT>` file as a structural reference
 
-*The master candidate profile (`01-candidate-profile.md`), the master CV (`cv/main_example.tex`), and CLAUDE.md's Candidate Profile section are the sole source of truth for facts; existing tailored CVs may be read for structure and phrasing only, never as a source of claims.*
+*The master candidate profile (`01-candidate-profile.md`), the master CV (`cv/main_example.html`), and CLAUDE.md's Candidate Profile section are the sole source of truth for facts; existing tailored CVs may be read for structure and phrasing only, never as a source of claims.*
+
+### Positioning rules (both documents) — apply before anything else
+
+These come from `01-candidate-profile.md`'s Positioning section and override any framing the
+posting or the source CV suggests:
+
+- **Target order: (1) web development, (2) applied AI, (3) test automation / QA last.**
+- **Test automation is the proof, never the title.** It appears in experience bullets only.
+  It must not appear in the CV's title line, the headline, the profile statement, or the
+  cover letter's opening paragraph — including when applying to a QA role, where the opening
+  should still lead with development capability and let the QA evidence follow.
+- **The opening presents a developer who industrialises, tests and hardens what he ships** —
+  not a QA engineer.
+- **On the DEKRA role, lead with autonomy, not testing.** The fact that sells is building the
+  automated non-regression chain **from zero and single-handed** (Robot Framework, Selenium,
+  Python, Azure DevOps) on the legacy applications StarFleet and Lineos, after moving through
+  the Facilitation then Legacy teams; plus the Lineos load testing. Frame it that way on a
+  web-dev or AI posting just as much as on a QA one.
+- **Default cover-letter opening on a development posting: the QA chronology.** He found
+  automated testing *himself*, on his own initiative, at the end of his first apprenticeship
+  at the DGFIP — then carried it into DEKRA and built an entire chain from zero. That is a
+  developer who reached for quality engineering because he saw the need, not someone
+  pigeonholed into QA. This is the strongest available answer to "why are you leaving
+  testing", and it should open the letter rather than appear as a defence later.
+- **Tell the DEKRA story as a development problem, because that is what a lead developer
+  listens to.** The legacy applications were not testable as they stood: no stable
+  selectors, no test environment, unpredictable data. **He had to make a legacy codebase
+  testable — stable selectors, a usable environment, controlled data — before he could test
+  anything at all.** Lead with that engineering work; the test chain is its outcome.
+- **On AI postings, lead with the AI bridge:** Claude API integration, MCP, agents, and this
+  repository's own France Travail API client.
+
+**Never include, in either document or in any application form:** age or date of birth, a
+photograph, family situation, driving licence (unless the posting explicitly requires it), or
+the salary floor from `01-candidate-profile.md` (an internal evaluation threshold only).
+
+**Education wording:** the Mastère 2 is **not yet awarded** — write "diplôme attendu septembre
+2026", never "diplômé", until the profile's Dated-facts section says otherwise. The BUT
+Informatique **is** obtained.
+
+**Confidentiality (DEKRA and DGFIP alike):** naming the employer, the functional domain
+(taxe de séjour, délibérations; the legacy applications StarFleet and Lineos), the stack,
+his role and what he built is **explicitly fine** — that is normal CV practice, not a
+disclosure. **Do not hedge, redact or genericise it.** Only publication of artefacts is
+barred, and that concerns code repositories, not application documents: never put code,
+data schemas, screenshots, internal documents or server/environment names in a public repo.
+
+**Two honesty locks — never relaxed, including when a posting demands quantified results.**
+If a posting asks for metrics, say what is true and stop; inventing a figure to satisfy a
+job ad is the exact failure this workflow exists to prevent.
+1. **No time-saving figure for the DEKRA test chain.** The manual baseline depends entirely
+   on who runs it — a tester of twenty years and one of one year are not comparable, as
+   Aurélien pointed out himself. "Around twenty regressions caught before production"
+   ("une vingtaine") is the only usable figure, written as an approximation, never rounded
+   up, never converted into a percentage.
+2. **Keep his hedge on urgency verbatim.** He said he thinks he would ask for help quickly
+   on something urgent, and added that he has not actually had that situation yet. Keep
+   both halves. Turning it into "I escalate quickly under pressure" states a claim he
+   explicitly declined to make.
 
 ### Requirement coverage (both documents)
 - **Every requirement the posting states gets addressed - matched or honestly gapped, never silently omitted.** A stated requirement the candidate lacks (a tool, a clearance, years of experience) is acknowledged with an honest bridge ("not in my daily toolkit yet; a natural extension of X"), because omission reads as hiding once an interviewer asks. Build the requirement list from Step 1 and check both drafts against it before Step 3.
@@ -85,16 +144,16 @@ Also read the most recent existing CV and cover letter files for concrete struct
 
 ### CV (`cv/main_<company>_<role><CV_EXT>`)
 - In the **CV language from the profile** (the `CV language:` line in CLAUDE.md's Identity section). When the profile does not set one, default to **English**. Never switch language per posting - the CV language is a profile-level choice, so all CVs stay consistent and reusable
-- Follow the moderncv/banking format from `05-cv-templates.md`
+- Follow the single-column HTML structure from `05-cv-templates.md` and `templates/cv/html-monocolonne/manifest.md`. **Single column is non-negotiable** — it is what keeps the ATS text extraction in reading order
 - Tailor the profile statement and experience bullets to the specific role
 - Reframe skills and achievements to match job requirements
 - Keep to 2 pages
-- **Grounding Audit:** Before writing to disk, audit all tailored bullet points against the union of three sources: `.claude/skills/job-application-assistant/01-candidate-profile.md` + the master CV (`cv/main_example.tex`) + `CLAUDE.md`'s Candidate Profile section to verify that all dates, roles, and metrics match exactly (zero profile drift or fabrication).
+- **Grounding Audit:** Before writing to disk, audit all tailored bullet points against the union of three sources: `.claude/skills/job-application-assistant/01-candidate-profile.md` + the master CV (`cv/main_example.html`) + `CLAUDE.md`'s Candidate Profile section to verify that all dates, roles, and metrics match exactly (zero profile drift or fabrication).
 
 ### Cover Letter (`cover_letters/cover_<company>_<role><COVER_EXT>`)
 - **Match the language of the job posting** (Danish posting -> Danish cover letter, English posting -> English cover letter)
 - Follow the structure from `06-cover-letter-templates.md`
-- Use the `cover.cls` template
+- Use the `html-monocolonne` cover-letter template (`templates/cover-letter/html-monocolonne/template.html`)
 - Tailor the opening paragraph to the specific role and company
 - Address to a named person if available in the posting, otherwise "Dear Hiring Manager" (or equivalent in posting language)
 - Keep to approximately one page
@@ -135,13 +194,13 @@ Read these reference files — and only these — to ground your critique:
 - `.claude/skills/job-application-assistant/02-behavioral-profile.md` — use this specifically to check whether the cover letter's voice matches the candidate's natural register. A "Collaborator" PI profile, for example, should not be given a combative, solo-hero tone; a "Persuader" profile should not be given over-hedged, apologetic phrasing.
 - `.claude/skills/job-application-assistant/03-writing-style.md`
 - `.claude/skills/job-application-assistant/04-job-evaluation.md`
-- The master CV baseline template (`cv/main_example.tex`)
+- The master CV baseline template (`cv/main_example.html`)
 - The workspace root `CLAUDE.md` file (specifically the Candidate Profile section)
 
 Do NOT read `05-cv-templates.md` or `06-cover-letter-templates.md` — those govern template structure the drafter already applied and are not needed for content critique.
 
 ### 3. Factual Grounding Audit
-Compare every date, employer, job title, and quantitative metric in both drafts against the union of three sources: `.claude/skills/job-application-assistant/01-candidate-profile.md` + the master CV baseline template (`cv/main_example.tex`) + `CLAUDE.md`'s Candidate Profile section. A claim is grounded if ANY of these sources supports it. Mismatches between these three sources themselves must be reported to the user as a profile-consistency warning rather than treated as draft drift. Draft mismatches must be flagged as Part A edits with `"reason": "grounding"` so they can be distinguished from style changes. Keep the tolerance honest: reframed emphasis is fine; changed facts and escalated numbers are not.
+Compare every date, employer, job title, and quantitative metric in both drafts against the union of three sources: `.claude/skills/job-application-assistant/01-candidate-profile.md` + the master CV baseline template (`cv/main_example.html`) + `CLAUDE.md`'s Candidate Profile section. A claim is grounded if ANY of these sources supports it. Mismatches between these three sources themselves must be reported to the user as a profile-consistency warning rather than treated as draft drift. Draft mismatches must be flagged as Part A edits with `"reason": "grounding"` so they can be distinguished from style changes. Keep the tolerance honest: reframed emphasis is fine; changed facts and escalated numbers are not.
 
 ### 4. Drafts to Review
 Both drafts are provided inline below. Do NOT use the Read tool on the draft files — use these exact texts.
@@ -212,45 +271,65 @@ After all edits are applied, the two files on disk are the final drafts.
 
 **Never skip this step.** The source files looking fine is not sufficient — page-break decisions are unpredictable and commonly produce broken layouts (orphaned job titles separated from their bullets, cover letters spilling to 2 pages, bullet fonts not matching body text). Compile both documents and visually verify the PDFs before presenting.
 
-### 5a. Compile
+### 5a. Render
 
-Use `<CV_COMPILE>` and `<COVER_COMPILE>` resolved in Step 2 (the active template's declared compile command, or the stock defaults below if no custom template is active):
+Both documents render through **headless Chromium**. Use the commands from the
+`ACTIVE-TEMPLATE` blocks resolved in Step 2:
 
 ```bash
-cd cv && lualatex -interaction=nonstopmode main_<company>_<role>.tex
-cd ../cover_letters && xelatex -interaction=nonstopmode cover_<company>_<role>.tex
+.venv/bin/python tools/render_pdf.py cv/main_<company>_<role>.html \
+    cv/main_<company>_<role>.pdf --pages 1 \
+    --screenshot cv/main_<company>_<role>.png
+
+.venv/bin/python tools/render_pdf.py cover_letters/cover_<company>_<role>.html \
+    cover_letters/cover_<company>_<role>.pdf --pages 1 \
+    --screenshot cover_letters/cover_<company>_<role>.png
 ```
 
-- **Stock CV** uses **lualatex** — pdflatex fails on modern MiKTeX with fontawesome5 font-expansion errors. lualatex handles the same sources cleanly.
-- **Stock cover letter** uses **xelatex** — cover.cls requires fontspec.
-- **Custom template active:** run its declared `<CV_COMPILE>`/`<COVER_COMPILE>` command instead, substituting the actual filename for `<file>`. Never fall back to lualatex/xelatex when a custom template's compile command is a different toolchain (e.g. `typst compile`) — that command is what the manifest actually verified in `/add-template` Step 4.
-
-If either compile fails, fix the error and re-compile until clean.
+- Pass `--pages 2` for the CV only when it genuinely needs two pages. **The renderer
+  enforces the count and exits non-zero on a mismatch**, so the render step *is* the length
+  check — there is no way to ship the wrong length by accident.
+- **There is no fallback renderer, deliberately.** If Chromium is unavailable
+  `render_pdf.py` exits **2** and prints the install command
+  (`pip install playwright && python -m playwright install chromium`). **Install it; do not
+  work around it and do not substitute another engine.** A fallback would paginate
+  differently from the browser the templates were designed in, silently.
 
 ### 5b. Inspect layout
 
-Read both PDFs via the Read tool and verify:
+Read the generated `.png` for each document with the Read tool.
 
-**CV (`cv/main_<company>_<role>.pdf`):**
-- [ ] Exactly 2 pages (not 1, not 3)
-- [ ] No orphaned `\cventry` titles — a job/education title line must never sit alone at the bottom of page 1 with its bullets on page 2. This is the most common failure.
-- [ ] Section headings are not isolated at the top of page 2 with only 1-2 lines below
-- [ ] No awkward whitespace gaps
+**CV:**
+- [ ] Correct page count (1 for this profile normally, 2 maximum)
+- [ ] **No nearly-empty page 2.** If page 2 is under roughly a third full, tighten with the
+      density knobs in `templates/cv/html-monocolonne/manifest.md` or cut content — a page
+      holding two lines reads as a mistake
+- [ ] No entry title separated from its bullets (`.entry` carries `break-inside: avoid`;
+      a split means the markup was edited)
+- [ ] No section heading stranded at the foot of a page
+- [ ] Section headings in **French**: `Profil`, `Expérience professionnelle`,
+      `Compétences`, `Projets`, `Formation`, `Langues`
+- [ ] No truncated or overflowing text
 
-**Cover letter (`cover_letters/cover_<company>_<role>.pdf`):**
-- [ ] Exactly 1 page
-- [ ] Signature block visible, not cut off or pushed to a second page
-- [ ] Bullet list font matches surrounding body text (both should be Raleway-Medium)
+**Cover letter:**
+- [ ] Exactly 1 page, signature block included
+- [ ] Closing formula and signature sit with the body, not split off
+- [ ] Salutation and closing formula agree (both named, or both `Madame, Monsieur`)
+- [ ] Bullet list, if any, matches the body font
 
 ### 5c. Iterate until clean
 
-If the layout has problems, edit the source files (`<CV_EXT>`/`<COVER_EXT>`) and recompile. Common fixes below are **LaTeX-specific** (stock templates, or a custom LaTeX template) — see `05-cv-templates.md` and `06-cover-letter-templates.md` for full details, and consult the active template's own manifest ("Known pitfalls") for a non-LaTeX toolchain:
+Edit the `.html` and re-render. Common fixes:
 
-- **Orphaned CV entry title:** `\usepackage{needspace}` in preamble, then `\needspace{5\baselineskip}` immediately before the problematic `\cventry`
-- **CV spills to page 3 with only a trailing section:** `\enlargethispage{2-3\baselineskip}` before a late section
-- **Substantial content on page 3:** cut content using **relevance-weighted cutting** (see `05-cv-templates.md` → "Relevance-weighted cutting"). Score each candidate line by (a) relevance to THIS posting's keywords and responsibilities, (b) uniqueness (is it duplicated elsewhere?), (c) narrative load (does the cover letter depend on it?). Cut the lowest-total-score line first, regardless of section. Do NOT mechanically apply a static section-based priority order — an older-role bullet that hits posting keywords is worth more than a recent-role bullet that does not.
-- **Cover letter itemize breaks compile or uses wrong font:** close `\lettercontent{}` before the list, wrap the list in `{\raggedright\fontspec[Path = OpenFonts/fonts/raleway/]{Raleway-Medium}\fontsize{11pt}{13pt}\selectfont \begin{itemize}...\end{itemize}\par}`
-- **Cover letter spills to 2 pages:** trim using the same relevance-weighted logic. First cut: sentences that restate what a bullet already said. Second cut: a bullet that does not hit posting keywords. Last resort: a bullet that does hit posting keywords. Never reduce geometry or line spacing.
+- **Slight CV overflow:** use the manifest's density knobs (`body font-size`,
+  `body line-height`, `section margin-top`, `.entry margin-bottom`) before cutting
+  anything. Do not go below the documented floors — cut content instead, using the
+  relevance-weighted rule in `05-cv-templates.md`.
+- **Letter spills:** it is too long, not too loose. Cut a paragraph.
+- **Text vanished with no error:** an unescaped `<` or `&` in the markup. Chromium repairs
+  broken HTML and renders anyway, so **a successful render is not evidence the markup is
+  right** — this is precisely why reading the screenshot and the extracted text is
+  mandatory.
 
 Do not proceed to Step 6 until both PDFs pass inspection.
 
@@ -300,7 +379,7 @@ Failures here are template-level problems: fix them in the `<CV_EXT>` source (e.
 
 ### 5e. Clean up build artifacts
 
-After the final clean compile, delete intermediate build files the compile command left behind — LaTeX toolchains leave `.aux`/`.log`/`.out`; a custom template's toolchain may leave nothing beyond the PDF. Keep the source file and the `.pdf`.
+After the final clean render, delete the intermediate `.png` screenshots. The Chromium toolchain leaves nothing else behind. Keep the `.html` source and the `.pdf`.
 
 ---
 
