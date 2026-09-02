@@ -117,6 +117,13 @@ ALLOWED_IGNORE_NEGATIONS = {
     "!cv/main_example.tex",
     "!cover_letters/cover_example.tex",
     "!documents/**/.gitkeep",
+    # Re-includes the credentials TEMPLATE that `.env.*` would otherwise catch.
+    # Reviewed and intentional: `.env.example` contains variable NAMES and
+    # signup URLs only, never a value - it is how a fresh clone learns which
+    # credentials exist and where to get them. The real `.env` is matched by the
+    # preceding `.env` rule and stays ignored; this negation is a distinct,
+    # narrower literal path and cannot re-expose it.
+    "!.env.example",
 }
 
 # Hook commands the template legitimately ships, as "<Event>:<command>" strings.
