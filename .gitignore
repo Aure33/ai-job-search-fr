@@ -33,6 +33,9 @@ linkedin_Profile.pdf
 # fetching service; the .env holding it must never be committed.
 .env
 .env.*
+# ...but the template MUST be versioned: it is how a new clone learns which
+# variables exist and where to get them. It contains no value, only names.
+!.env.example
 
 # Personal photos and signatures
 *.jpg
