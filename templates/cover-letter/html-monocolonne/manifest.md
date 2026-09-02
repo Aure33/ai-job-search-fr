@@ -65,6 +65,19 @@ split from each other by a page break.
 `[SUBJECT]`, `[SALUTATION]`, `[PARAGRAPH_1]` … `[PARAGRAPH_4]`,
 `[CLOSING_FORMULA]`.
 
+## The date is stamped at render time
+
+`[DATE]` stays a token in the source. `tools/render_pdf.py` fills it with today's
+date in French form ("3 septembre 2026", with "1er" for the first of the month),
+or with `--date YYYY-MM-DD` when the letter will go out on a different day. The
+source keeps its token, so the same letter can be re-rendered for a new date
+without editing.
+
+Every render prints which date it stamped, with the reminder that this is the
+**render** date and not the **send** date. A letter dated three days before it
+lands reads as a recycled template — which is the one impression a tailored
+letter exists to avoid.
+
 ## Hyphenation is disabled — do not re-enable it
 
 `.body p` sets `hyphens: none`. Justified text with `hyphens: auto` looks slightly

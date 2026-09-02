@@ -20,6 +20,7 @@ Exit codes:
 
 import argparse
 import sys
+from datetime import date
 from pathlib import Path
 
 PLAYWRIGHT_MISSING = 2
@@ -45,7 +46,28 @@ def _load_playwright():
     return sync_playwright
 
 
-def render(html_path, pdf_path, screenshot=None):
+# A French cover letter carries a place-and-date line ("Bordeaux, le 3 septembre
+# 2026"). It is the date the document was *rendered*, which is only the date it
+# was *sent* if both happen the same day - and a letter dated three days before
+# it arrives reads as a recycled template. The date is therefore an explicit
+# parameter with today as the default, and the renderer says out loud which date
+# it stamped so the discrepancy cannot pass unnoticed.
+FRENCH_MONTHS = [
+    "janvier", "février", "mars", "avril", "mai", "juin",
+    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+]
+
+DATE_TOKEN = "[DATE]"
+
+
+def french_date(d):
+    """Format a date the way a French letter does: 3 septembre 2026."""
+    # "1er" rather than "1" - the only irregular day in French.
+    day = "1er" if d.day == 1 else str(d.day)
+    return f"{day} {FRENCH_MONTHS[d.month - 1]} {d.year}"
+
+
+def render(html_path, pdf_path, screenshot=None, letter_date=None):
     """Render `html_path` to `pdf_path`. Returns the page count."""
     sync_playwright = _load_playwright()
     html_path = Path(html_path).resolve()
@@ -54,6 +76,19 @@ def render(html_path, pdf_path, screenshot=None):
         raise SystemExit(1)
     pdf_path = Path(pdf_path).resolve()
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # Stamp the date into a temporary copy rather than the source, so the source
+    # keeps its [DATE] token and stays re-renderable for a different date.
+    render_target = html_path
+    temp_path = None
+    if letter_date is not None:
+        source = html_path.read_text(encoding="utf-8")
+        if DATE_TOKEN in source:
+            temp_path = html_path.with_name(f".{html_path.stem}.dated{html_path.suffix}")
+            temp_path.write_text(
+                source.replace(DATE_TOKEN, french_date(letter_date)), encoding="utf-8"
+            )
+            render_target = temp_path
 
     with sync_playwright() as p:
         try:
@@ -67,7 +102,7 @@ def render(html_path, pdf_path, screenshot=None):
         # file:// so the document may reference nothing external. Templates are
         # self-contained by contract (fonts as @font-face or a system stack,
         # images as data URIs), so nothing should be fetched at all.
-        page.goto(html_path.as_uri(), wait_until="networkidle", timeout=60_000)
+        page.goto(render_target.as_uri(), wait_until="networkidle", timeout=60_000)
         # Screen and print stylesheets differ; render what the PDF will show.
         page.emulate_media(media="print")
         page.wait_for_timeout(300)
@@ -88,6 +123,9 @@ def render(html_path, pdf_path, screenshot=None):
             prefer_css_page_size=True,
         )
         browser.close()
+
+    if temp_path is not None:
+        temp_path.unlink(missing_ok=True)
 
     return count_pages(pdf_path)
 
@@ -120,18 +158,51 @@ def build_parser():
         type=Path,
         help="also write a full-page PNG, for visual inspection",
     )
+    parser.add_argument(
+        "--date",
+        metavar="YYYY-MM-DD",
+        help=(
+            "date to stamp into a [DATE] token, formatted in French "
+            "(default: today). Use it when the letter will be sent on a "
+            "different day from the one it is rendered on."
+        ),
+    )
     return parser
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
     pdf_path = args.pdf or args.html.with_suffix(".pdf")
-    pages = render(args.html, pdf_path, screenshot=args.screenshot)
+
+    if args.date:
+        try:
+            letter_date = date.fromisoformat(args.date)
+        except ValueError:
+            sys.stderr.write(
+                f"error: --date must be YYYY-MM-DD, got {args.date!r}\n"
+            )
+            return 1
+    else:
+        letter_date = date.today()
+
+    stamped = DATE_TOKEN in args.html.read_text(encoding="utf-8")
+    pages = render(args.html, pdf_path, screenshot=args.screenshot, letter_date=letter_date)
 
     if pages is None:
         print(f"Rendered {pdf_path} (page count unknown: pypdf not installed)")
     else:
         print(f"Rendered {pdf_path} ({pages} page{'s' if pages != 1 else ''})")
+
+    if stamped:
+        # Said out loud on every render: this is the date the document *bears*,
+        # which is only the send date if it goes out today. A letter dated days
+        # before it lands reads as a recycled template.
+        print(
+            f"  Date stamped in the document: {french_date(letter_date)}\n"
+            "  This is the RENDER date, not the send date. If you send this on a "
+            "different day,\n"
+            "  re-render with --date YYYY-MM-DD before sending."
+        )
 
     if args.pages is not None:
         if pages is None:
