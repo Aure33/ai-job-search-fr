@@ -87,7 +87,45 @@ def extract_text_layer(pdf_path):
     return text, pages, "pdftotext"
 
 
-def verify_pdf(pdf_path, expected_pages=None, min_chars=1, required_text=(), dump_text=None):
+# Hyphenation artefacts that reach the PDF text layer and break keyword
+# matching. A renderer that hyphenates "développement" across a line emits one
+# of these at the break, so an ATS searching for the whole word finds nothing —
+# the CV silently loses a keyword it actually contains.
+#
+#   U+00AD SOFT HYPHEN      - invisible, inserted by the hyphenation engine
+#   U+2010 HYPHEN           - the real typographic hyphen character
+#   U+2011 NON-BREAKING HYPHEN
+#
+# ASCII "-" (U+002D) is deliberately NOT here: it is legitimate in dates,
+# compound words and phone numbers.
+HYPHENATION_ARTEFACTS = {
+    "\u00ad": "U+00AD SOFT HYPHEN",
+    "\u2010": "U+2010 HYPHEN",
+    "\u2011": "U+2011 NON-BREAKING HYPHEN",
+}
+
+
+def find_hyphenation_artefacts(text):
+    """Return [(codepoint label, count, sample context), ...] found in `text`."""
+    found = []
+    for char, label in HYPHENATION_ARTEFACTS.items():
+        count = text.count(char)
+        if not count:
+            continue
+        i = text.index(char)
+        context = text[max(0, i - 30):i + 30].replace("\n", " ")
+        found.append((label, count, context))
+    return found
+
+
+def verify_pdf(
+    pdf_path,
+    expected_pages=None,
+    min_chars=1,
+    required_text=(),
+    dump_text=None,
+    allow_hyphenation=False,
+):
     pdf_path = Path(pdf_path)
     if not pdf_path.is_file():
         raise VerificationError(f"PDF does not exist: {pdf_path}")
@@ -113,6 +151,23 @@ def verify_pdf(pdf_path, expected_pages=None, min_chars=1, required_text=(), dum
             f"expected {expected_pages} page(s), found {actual_pages} (extractor: {extractor})"
         )
 
+    # Blocking, not a warning: a hyphenation artefact is a silent keyword loss,
+    # and the whole point of this check is that nothing about the rendered page
+    # looks wrong. Templates set `hyphens: none`, so a hit here means the CSS
+    # regressed or a stray character was pasted into the source.
+    if not allow_hyphenation:
+        artefacts = find_hyphenation_artefacts(extracted_text)
+        if artefacts:
+            details = "; ".join(
+                f"{label} x{count} near {context!r}" for label, count, context in artefacts
+            )
+            raise VerificationError(
+                "hyphenation artefacts in the text layer break ATS keyword matching: "
+                f"{details}. Set `hyphens: none` in the template CSS (and check for "
+                "pasted U+2010/U+00AD characters in the source). Pass "
+                "--allow-hyphenation only to inspect a document you are not shipping."
+            )
+
     normalized = normalize_text(extracted_text)
     if len(normalized) < min_chars:
         raise VerificationError(
@@ -133,6 +188,14 @@ def build_parser():
         description="Verify a PDF's page count and ATS-readable text layer."
     )
     parser.add_argument("pdf", type=Path, help="PDF file to verify")
+    parser.add_argument(
+        "--allow-hyphenation",
+        action="store_true",
+        help=(
+            "do not fail on U+00AD/U+2010/U+2011 in the text layer. For "
+            "inspecting a third-party PDF only - never for a document you ship."
+        ),
+    )
     parser.add_argument("--pages", type=int, help="required exact page count")
     parser.add_argument(
         "--min-chars",
@@ -163,6 +226,7 @@ def main(argv=None):
             args.min_chars,
             args.contains,
             dump_text=args.dump_text,
+            allow_hyphenation=args.allow_hyphenation,
         )
     except VerificationError as exc:
         print(f"Error: {args.pdf}: {exc}", file=sys.stderr)

@@ -353,6 +353,15 @@ cd cv && pdftotext -layout -enc UTF-8 main_<company>_<role>.pdf main_<company>_<
 
 **2. Parseability checks** on the extracted text:
 
+- [ ] **No hyphenation artefacts — this one is enforced, not advisory.**
+      `tools/verify_pdf.py` **fails** on `U+00AD`, `U+2010` or `U+2011` in the text layer.
+      A renderer that hyphenates across a line break puts one of these at the break, so an
+      ATS searching for "développement" no longer matches "déve‐loppement": the document
+      silently loses a keyword it genuinely contains, and the rendered page looks perfect.
+      Both templates set `hyphens: none`; a failure means the CSS regressed or a stray
+      character was pasted in. Fix it — never pass `--allow-hyphenation` on a document you
+      are shipping.
+
 - [ ] **Text extracted at all**, with no garbage runs: no `(cid:NNN)` markers, no `�` replacement characters, no stretches of missing text that are visible in the PDF
 - [ ] **Email and phone survive as literal text.** Icon fonts extract as glyph names (the stock template's contact line extracts as `MOBILE-ALT [+XX ...] • Envelope [your.email@...]`) — that noise is harmless, but the actual address and digits must be present. A contact detail carried only by an icon or a hyperlink target (like the `LinkedIn` link text) is invisible to an ATS; the email must be printed as text.
 - [ ] **Reading order matches the visual order** — section headings appear in the same sequence as on the page, and lines from different sections are not interleaved. The stock banking template is single-column and safe; custom templates registered via `/add-template` with sidebars or multi-column layouts are where this breaks.

@@ -86,7 +86,14 @@ body {
 .body p {
   margin: 0 0 9px;
   text-align: justify;
-  hyphens: auto;
+  /* Césure DÉSACTIVÉE, volontairement. Chromium insère un trait d'union
+     conditionnel (U+00AD) ou un tiret (U+2010) au point de coupe, et ces
+     caractères atterrissent dans la couche texte du PDF : un ATS lit alors
+     « déve-loppement » et ne reconnaît plus le mot-clé. Le gain typographique
+     ne vaut pas la perte d'un mot-clé. La vérification ATS refuse la
+     génération si l'un de ces caractères est extrait. */
+  hyphens: none;
+  -webkit-hyphens: none;
 }
 
 /* Les puces gardent la police et le corps du texte courant : c'est le piège

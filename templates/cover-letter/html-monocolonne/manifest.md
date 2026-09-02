@@ -65,6 +65,14 @@ split from each other by a page break.
 `[SUBJECT]`, `[SALUTATION]`, `[PARAGRAPH_1]` … `[PARAGRAPH_4]`,
 `[CLOSING_FORMULA]`.
 
+## Hyphenation is disabled — do not re-enable it
+
+`.body p` sets `hyphens: none`. Justified text with `hyphens: auto` looks slightly
+tidier and puts `U+2010` in the PDF text layer at every break, which breaks ATS
+keyword matching on the hyphenated word. `tools/verify_pdf.py` **fails the
+verification** when it finds one, so re-enabling hyphenation makes every letter
+unshippable until it is turned off again.
+
 ## Known pitfalls
 
 - **`.body ul` must not get its own font.** See "Bullet lists" above.
