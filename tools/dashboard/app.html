@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recherche d'emploi — tableau de bord</title>
+<style>
+/* Palette reprise du CV d'Aurélien (CV_Aurelien_Jesson-Daniel.html) pour que le
+   tableau de bord et les documents se ressemblent.
+
+   La police diffère volontairement : le CV utilise Montserrat, mais ce tableau
+   de bord ne charge AUCUNE ressource distante — pas de CDN, pas de Google
+   Fonts — parce qu'il affiche des données personnelles et doit fonctionner hors
+   ligne. On retombe donc sur une pile système. C'est le seul écart, et il est
+   imposé par la contrainte réseau, pas par un choix esthétique. */
+:root{
+  --slate:#3b4456;
+  --ink:#2e333d;
+  --muted:#6f7785;
+  --peach:#f6e2d4;
+  --terra:#c2693f;
+  --side-text:#d7dbe2;
+  --bg:#eef0f3;
+  --card:#fff;
+  --line:#dfe3e9;
+  --ok:#3f7a4f;
+  --warn:#b8860b;
+  --bad:#a83f3f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;
+}
+header{
+  background:var(--slate);color:#fff;padding:16px 24px;
+  display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;
+}
+header h1{font-size:17px;font-weight:700;letter-spacing:.4px}
+header .sub{color:var(--side-text);font-size:12.5px}
+header .local{
+  margin-left:auto;font-size:11.5px;color:var(--side-text);
+  border:1px solid #525b6d;border-radius:3px;padding:3px 9px;
+}
+main{max-width:1180px;margin:0 auto;padding:20px 24px 60px}
+
+/* ---------- Vue d'ensemble ---------- */
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.stat{
+  background:var(--card);border:1px solid var(--line);border-radius:4px;
+  padding:11px 16px;min-width:112px;flex:1;
+}
+.stat .n{font-size:23px;font-weight:700;line-height:1.1}
+.stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-top:2px}
+.stat.accent .n{color:var(--terra)}
+
+.alerts{margin-bottom:18px}
+.alert{
+  background:var(--peach);border-left:3px solid var(--terra);
+  padding:9px 14px;border-radius:2px;margin-bottom:7px;font-size:13px;
+}
+.alert.bad{background:#f7e4e4;border-left-color:var(--bad)}
+.alert strong{color:var(--terra)}
+.alert.bad strong{color:var(--bad)}
+
+/* ---------- Filtres ---------- */
+.filters{
+  background:var(--card);border:1px solid var(--line);border-radius:4px;
+  padding:12px 16px;margin-bottom:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;
+}
+.filters label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.filters input,.filters select{
+  font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);
+  border-radius:3px;background:#fff;color:var(--ink);
+}
+.filters input[type=search]{min-width:230px}
+.count{margin-left:auto;font-size:12px;color:var(--muted)}
+
+/* ---------- Table ---------- */
+table{width:100%;border-collapse:collapse;background:var(--card);
+      border:1px solid var(--line);border-radius:4px;overflow:hidden}
+th{
+  background:#f4f6f8;text-align:left;font-size:11px;text-transform:uppercase;
+  letter-spacing:.7px;color:var(--muted);padding:9px 12px;border-bottom:1px solid var(--line);
+  cursor:pointer;user-select:none;white-space:nowrap;
+}
+th:hover{color:var(--terra)}
+th .arrow{opacity:.45;font-size:9px}
+td{padding:9px 12px;border-bottom:1px solid #eef1f4;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr.row:hover{background:#fafbfc}
+td.title{font-weight:600;max-width:340px}
+td.title .meta{font-weight:400;font-size:11.5px;color:var(--muted);margin-top:2px}
+.company{color:var(--slate)}
+.badge{
+  display:inline-block;font-size:10.5px;padding:1.5px 7px;border-radius:9px;
+  background:#eceff3;color:var(--muted);white-space:nowrap;
+}
+.badge.high{background:#e3f0e6;color:var(--ok)}
+.badge.medium{background:var(--peach);color:var(--terra)}
+.badge.low{background:#eceff3;color:var(--muted)}
+.badge.urgent{background:#f7e4e4;color:var(--bad);font-weight:600}
+.status-sel{font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line);
+            border-radius:3px;background:#fff;max-width:132px}
+.links a{color:var(--terra);text-decoration:none;font-size:12px;margin-right:9px;white-space:nowrap}
+.links a:hover{text-decoration:underline}
+.empty{padding:38px;text-align:center;color:var(--muted)}
+.empty code{background:#eceff3;padding:1px 5px;border-radius:2px;font-size:12.5px}
+
+/* ---------- Fiche offre ---------- */
+tr.detail td{background:#fbfcfd;padding:0}
+.detail-inner{padding:14px 18px;border-left:3px solid var(--terra)}
+.detail-inner h3{font-size:12px;text-transform:uppercase;letter-spacing:.8px;
+                 color:var(--terra);margin:0 0 6px}
+.detail-inner .block{margin-bottom:12px}
+.detail-inner ul{margin:0 0 0 17px}
+.detail-inner li{margin-bottom:2px}
+.detail-inner .notes{white-space:pre-wrap;font-size:12.5px;color:var(--muted)}
+.two-col{display:flex;gap:26px;flex-wrap:wrap}
+.two-col>div{flex:1;min-width:230px}
+.toast{
+  position:fixed;bottom:18px;right:18px;background:var(--slate);color:#fff;
+  padding:10px 16px;border-radius:4px;font-size:13px;opacity:0;
+  transition:opacity .2s;pointer-events:none;
+}
+.toast.show{opacity:1}
+.toast.err{background:var(--bad)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Recherche d'emploi</h1>
+  <span class="sub" id="subtitle">chargement…</span>
+  <span class="local">local · 127.0.0.1 · hors ligne</span>
+</header>
+
+<main>
+  <div class="stats" id="stats"></div>
+  <div class="alerts" id="alerts"></div>
+
+  <div class="filters">
+    <label>Recherche <input type="search" id="q" placeholder="titre, entreprise, lieu…"></label>
+    <label>Statut <select id="f-status"><option value="">tous</option></select></label>
+    <label>Source <select id="f-portal"><option value="">toutes</option></select></label>
+    <label>Fit <select id="f-fit">
+      <option value="">tous</option><option value="high">high</option>
+      <option value="medium">medium</option><option value="low">low</option>
+    </select></label>
+    <label><input type="checkbox" id="f-tracked"> suivies seulement</label>
+    <span class="count" id="count"></span>
+  </div>
+
+  <table id="tbl">
+    <thead><tr>
+      <th data-k="title">Intitulé</th>
+      <th data-k="company">Entreprise</th>
+      <th data-k="location">Lieu</th>
+      <th data-k="posted_date">Publiée</th>
+      <th data-k="fit">Fit</th>
+      <th data-k="deadline">Échéance</th>
+      <th data-k="status">Statut</th>
+      <th>Documents</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+let JOBS = [], STATS = {}, STATUSES = {open:[],final:[]}, SORT = {k:"posted_date", dir:-1}, OPEN = new Set();
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(msg, isErr){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "toast show" + (isErr ? " err" : "");
+  setTimeout(() => { t.className = "toast"; }, 2600);
+}
+
+async function load(){
+  try{
+    const [jobsRes, stRes] = await Promise.all([
+      fetch("/api/jobs"), fetch("/api/statuses")
+    ]);
+    const data = await jobsRes.json();
+    JOBS = data.jobs || []; STATS = data.stats || {};
+    STATUSES = await stRes.json();
+    fillSelects(); renderStats(); renderAlerts(); render();
+    document.getElementById("subtitle").textContent =
+      `${JOBS.length} offre${JOBS.length > 1 ? "s" : ""} · ${STATS.in_tracker || 0} suivie(s)`;
+  }catch(e){
+    document.getElementById("rows").innerHTML =
+      `<tr><td colspan="8" class="empty">Impossible de charger les données : ${esc(e.message)}</td></tr>`;
+  }
+}
+
+function fillSelects(){
+  const st = document.getElementById("f-status");
+  const all = [...STATUSES.open, ...STATUSES.final];
+  st.innerHTML = '<option value="">tous</option>' +
+    all.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  const portals = [...new Set(JOBS.map(j => j.portal).filter(Boolean))].sort();
+  document.getElementById("f-portal").innerHTML = '<option value="">toutes</option>' +
+    portals.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+}
+
+function renderStats(){
+  const s = STATS;
+  const cards = [
+    ["Offres vues", s.jobs_seen ?? 0, false],
+    ["Brouillons", s.drafted ?? 0, false],
+    ["Candidatures", s.applied ?? 0, true],
+    ["Entretiens", s.interviews ?? 0, true],
+    ["Offres reçues", s.offers ?? 0, true],
+    ["Taux de réponse", s.response_rate === null || s.response_rate === undefined
+        ? "—" : s.response_rate + " %", false],
+  ];
+  document.getElementById("stats").innerHTML = cards.map(([l, n, a]) =>
+    `<div class="stat${a ? " accent" : ""}"><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`
+  ).join("");
+}
+
+function renderAlerts(){
+  const out = [];
+  (STATS.needs_followup || []).forEach(f => out.push(
+    `<div class="alert">Sans réponse depuis <strong>${esc(f.days_quiet)} jours</strong> :
+     ${esc(f.company)} — ${esc(f.role)} (${esc(f.followups_sent)} relance(s) envoyée(s))</div>`));
+  (STATS.deadlines || []).forEach(d => out.push(
+    `<div class="alert${d.passed ? " bad" : ""}">${d.passed
+      ? `Échéance <strong>dépassée</strong> le ${esc(d.deadline)}`
+      : `Échéance dans <strong>${esc(d.days)} jour(s)</strong> (${esc(d.deadline)})`}
+     : ${esc(d.company)} — ${esc(d.role)}</div>`));
+  document.getElementById("alerts").innerHTML = out.join("");
+}
+
+function filtered(){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const st = document.getElementById("f-status").value;
+  const po = document.getElementById("f-portal").value;
+  const fi = document.getElementById("f-fit").value;
+  const tracked = document.getElementById("f-tracked").checked;
+  return JOBS.filter(j => {
+    if (tracked && !j.in_tracker) return false;
+    if (st && (j.status || "") !== st) return false;
+    if (po && (j.portal || "") !== po) return false;
+    if (fi && (j.fit || "") !== fi) return false;
+    if (q){
+      const hay = [j.title, j.company, j.location, j.notes].join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    const va = a[SORT.k] ?? "", vb = b[SORT.k] ?? "";
+    return va < vb ? -SORT.dir : va > vb ? SORT.dir : 0;
+  });
+}
+
+function statusSelect(j){
+  const all = [...STATUSES.open, ...STATUSES.final];
+  const opts = ['<option value="">—</option>'].concat(all.map(s =>
+    `<option value="${esc(s)}"${j.status === s ? " selected" : ""}>${esc(s)}</option>`));
+  const dis = (!j.company || !j.title) ? " disabled title=\"entreprise ou intitulé manquant\"" : "";
+  return `<select class="status-sel" data-co="${esc(j.company)}" data-ro="${esc(j.title)}"${dis}>${opts.join("")}</select>`;
+}
+
+function docLinks(j){
+  const out = [];
+  if (j.url) out.push(`<a href="${esc(j.url)}" target="_blank" rel="noopener">annonce</a>`);
+  if (j.partner_url) out.push(`<a href="${esc(j.partner_url)}" target="_blank" rel="noopener">source</a>`);
+  for (const [f, label] of [[j.cv_file, "CV"], [j.cover_letter_file, "lettre"]]){
+    if (!f) continue;
+    out.push(`<a href="/files/${encodeURI(f)}" target="_blank" rel="noopener">${label}</a>`);
+    const pdf = f.replace(/\.html$/, ".pdf");
+    if (pdf !== f) out.push(`<a href="/files/${encodeURI(pdf)}" target="_blank" rel="noopener">${label} PDF</a>`);
+  }
+  return out.join("");
+}
+
+function render(){
+  const rows = filtered();
+  document.getElementById("count").textContent = `${rows.length} affichée(s)`;
+  if (!rows.length){
+    document.getElementById("rows").innerHTML =
+      `<tr><td colspan="8" class="empty">Aucune offre.<br>
+       Lancez <code>/scrape</code> dans Claude Code pour en collecter.</td></tr>`;
+    return;
+  }
+  document.getElementById("rows").innerHTML = rows.map(j => {
+    const dl = j.deadline
+      ? `<span class="badge${j.deadline_passed ? " urgent" : j.deadline_urgent ? " urgent" : ""}">${esc(j.deadline)}</span>`
+      : "";
+    const fit = j.fit ? `<span class="badge ${esc(j.fit)}">${esc(j.fit)}</span>` : "";
+    const quiet = j.needs_followup ? ` <span class="badge urgent">${esc(j.days_quiet)} j sans réponse</span>` : "";
+    const main = `<tr class="row" data-id="${esc(j.id)}">
+      <td class="title">${esc(j.title || "—")}
+        <div class="meta">${esc(j.portal || j.source_kind || "")}${j.rank_score != null ? " · score " + esc(j.rank_score) : ""}${quiet}</div></td>
+      <td class="company">${esc(j.company || "—")}</td>
+      <td>${esc(j.location || "—")}</td>
+      <td>${esc((j.posted_date || j.first_seen || "").slice(0, 10) || "—")}</td>
+      <td>${fit}</td>
+      <td>${dl}</td>
+      <td>${statusSelect(j)}</td>
+      <td class="links">${docLinks(j)}</td>
+    </tr>`;
+    if (!OPEN.has(j.id)) return main;
+    return main + `<tr class="detail"><td colspan="8"><div class="detail-inner">
+      <div class="two-col">
+        <div>${j.strengths.length ? `<div class="block"><h3>Forces</h3><ul>${
+          j.strengths.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}</div>
+        <div>${j.gaps.length ? `<div class="block"><h3>Lacunes</h3><ul>${
+          j.gaps.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}</div>
+      </div>
+      ${j.rank_verdict ? `<div class="block"><h3>Verdict</h3>${esc(j.rank_verdict)}</div>` : ""}
+      ${j.notes ? `<div class="block"><h3>Notes</h3><div class="notes">${esc(j.notes)}</div></div>` : ""}
+      ${!j.strengths.length && !j.gaps.length && !j.notes ? `<div class="notes">Aucun détail enregistré.
+        Lancez <code>/rank</code> pour scorer cette offre.</div>` : ""}
+    </div></td></tr>`;
+  }).join("");
+}
+
+// Expand/collapse a row, ignoring clicks on the controls inside it.
+document.getElementById("rows").addEventListener("click", e => {
+  if (e.target.closest("a, select")) return;
+  const tr = e.target.closest("tr.row");
+  if (!tr) return;
+  const id = tr.dataset.id;
+  OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id);
+  render();
+});
+
+document.getElementById("rows").addEventListener("change", async e => {
+  const sel = e.target.closest(".status-sel");
+  if (!sel) return;
+  const body = {company: sel.dataset.co, role: sel.dataset.ro, status: sel.value};
+  if (!body.status) return;
+  try{
+    const r = await fetch("/api/status", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(body)
+    });
+    const out = await r.json();
+    if (!r.ok) throw new Error(out.error || r.statusText);
+    toast(out.created ? "Ligne créée dans le suivi" : "Statut enregistré");
+    await load();
+  }catch(err){ toast("Échec : " + err.message, true); }
+});
+
+document.querySelectorAll("th[data-k]").forEach(th => th.addEventListener("click", () => {
+  const k = th.dataset.k;
+  SORT = {k, dir: SORT.k === k ? -SORT.dir : -1};
+  document.querySelectorAll("th .arrow").forEach(a => a.remove());
+  const a = document.createElement("span");
+  a.className = "arrow"; a.textContent = SORT.dir === 1 ? " ▲" : " ▼";
+  th.appendChild(a);
+  render();
+}));
+
+["q", "f-status", "f-portal", "f-fit", "f-tracked"].forEach(id =>
+  document.getElementById(id).addEventListener("input", render));
+
+load();
+</script>
+</body>
+</html>

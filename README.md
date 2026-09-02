@@ -218,6 +218,33 @@ page looking perfect:
   ATS keyword matching on the hyphenated word, so `verify_pdf.py` refuses the document;
 - **missing Chromium** — exit code `2` with the install command, never a fallback renderer.
 
+## Local dashboard
+
+A local web page to review scraped postings and manage applications, in one command:
+
+```bash
+python3 tools/dashboard/server.py      # then open http://127.0.0.1:8765
+```
+
+- **Python standard library only** — no install step, no dependency, nothing to keep updated.
+- **Loopback only.** The page renders name, phone, employment history and application
+  outcomes with no authentication, so binding anything but `127.0.0.1` is a **hard refusal**,
+  not a warning. Those two facts are the same decision.
+- **Nothing is loaded remotely** — no CDN, no web font, no outbound request. It works with
+  the network unplugged.
+- **No database of its own.** It reads and writes `job_search_tracker.csv`,
+  `job_scraper/seen_jobs.json` and the archives under `documents/applications/`. Tracker
+  writes are atomic (temp file + `os.replace`), so an interrupted write leaves the previous
+  CSV intact.
+
+What it shows: the posting list with sort and filters, an expandable card per posting
+(strengths and gaps from `/rank`, deadline, links to the original and partner ads), links to
+the generated CV and cover letter in both HTML and PDF, a status dropdown that writes
+straight into the tracker using `/outcome`'s vocabulary, the funnel (seen → drafted →
+applied → interviews → offers → response rate), and alerts for applications quiet more than
+10 days and deadlines inside 7 days — the same thresholds `/outcome` and `/rank` use, so the
+dashboard can never disagree with the commands.
+
 ## Other commands
 
 `/setup`, `/scrape`, and `/apply` form the core workflow. Ten more commands extend it once your profile is in place:
