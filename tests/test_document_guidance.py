@@ -171,6 +171,60 @@ class TestNoResidualLatex(unittest.TestCase):
         r"lualatex|xelatex|pdflatex|moderncv|cover\.cls|\\cventry|\\lettercontent"
     )
 
+    # CHANGELOG.md is deliberately absent from both lists below. It is a
+    # historical record: entries describing the LaTeX era are true statements
+    # about what the project used to do, and rewriting them would falsify the
+    # log. The migration is documented there as a new entry instead.
+    USER_FACING_DOCS = ("README.md", "SETUP.md", "CONTRIBUTING.md")
+
+    def test_user_facing_docs_do_not_present_latex_as_current(self):
+        offending = []
+        for name in self.USER_FACING_DOCS:
+            path = REPO / name
+            for lineno, line in enumerate(
+                path.read_text(encoding="utf-8").splitlines(), 1
+            ):
+                if not self.LATEX_MARKERS.search(line):
+                    continue
+                # A line stating the toolchain is gone is the point, not a leak.
+                if re.search(
+                    r"no longer|formerly|replaced|instead of|removed|no LaTeX",
+                    line,
+                    re.I,
+                ):
+                    continue
+                offending.append(f"{name}:{lineno}: {line.strip()}")
+        self.assertEqual(
+            offending,
+            [],
+            "user-facing docs still present LaTeX as the current toolchain; a "
+            "reader following them would install TeX Live for nothing:\n"
+            + "\n".join(offending),
+        )
+
+    def test_docs_do_not_present_danish_portals_as_active(self):
+        """The Danish portals ship disabled; docs must not imply otherwise."""
+        readme = (REPO / "README.md").read_text(encoding="utf-8")
+        for portal in ("Jobindex", "Jobnet", "Jobbank", "Jobdanmark"):
+            if portal not in readme:
+                continue
+            # Every mention must carry an explicit disabled/reference marker on
+            # its own line - the file-structure tree is one line per entry, so a
+            # paragraph-level check would let a bare tree line through.
+            marker = re.compile(
+                r"disabled|enabled:\s*false|reference implementation|skipped", re.I
+            )
+            for lineno, line in enumerate(readme.splitlines(), 1):
+                if portal not in line:
+                    continue
+                self.assertRegex(
+                    line,
+                    marker,
+                    f"README.md:{lineno} mentions {portal} without saying it is "
+                    "disabled; this fork targets the French market and a reader "
+                    "would think the Danish portals are live sources",
+                )
+
     def test_prompts_carry_no_latex_instructions(self):
         offending = []
         for path in sorted((REPO / ".claude").rglob("*.md")):

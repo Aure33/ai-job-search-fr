@@ -15,6 +15,62 @@ per-file diff commands.
 
 ### Added
 
+- **French job market: the France Travail API is now the primary source**
+  (`.agents/skills/francetravail-search/`) - the official, free "Offres d'emploi v2"
+  API. OAuth2 `client_credentials` with an on-disk token cache outside the repo
+  (mode `0600`, keyed by a hash of the client id), client-side rate limiting
+  (strictly sequential calls, 250 ms floor), exponential backoff honouring
+  `Retry-After`, and zero runtime dependencies. 123 tests. Credentials come from
+  `FRANCETRAVAIL_CLIENT_ID`/`FRANCETRAVAIL_CLIENT_SECRET` only, never a flag.
+  Verified against the official documentation (technical sheet v24.0): both
+  scopes `api_offresdemploiv2 o2dsoffre` are required, the `realm=%2Fpartenaire`
+  parameter is validated server-side, `206` means the result set exceeded one
+  response rather than "pagination", and `range` is capped at 150 per call.
+- **Hyphenation guard in `tools/verify_pdf.py`** - `U+00AD`, `U+2010` and `U+2011`
+  in the extracted text layer now **fail** the verification instead of passing
+  silently. A renderer that hyphenates across a line break destroys ATS keyword
+  matching on that word while the rendered page still looks perfect. Both
+  templates set `hyphens: none`; `--allow-hyphenation` exists only for inspecting
+  third-party PDFs.
+- **Cover-letter date stamped at render time** - the source keeps a `[DATE]`
+  token, `tools/render_pdf.py` fills it in French form (including "1er"),
+  `--date YYYY-MM-DD` handles a deferred send, and every render prints which date
+  it stamped with a reminder that it is the render date and not the send date.
+- **Employer-claim traceability rule in `/apply`** - every factual claim about an
+  employer must trace to a source located independently of the posting, recorded
+  as an HTML comment in the letter source. No source, no claim.
+
+### Changed
+
+- **BREAKING: the document toolchain moved from LaTeX to HTML + CSS rendered by
+  headless Chromium.** `tools/render_pdf.py` replaces lualatex/xelatex;
+  `cv/main_example.tex`, `cover_letters/cover.cls`, `cover_example.tex` and the
+  bundled OpenFonts are removed. The new `templates/cv/html-monocolonne/` and
+  `templates/cover-letter/html-monocolonne/` are registered through the
+  `ACTIVE-TEMPLATE` blocks in `05-cv-templates.md` and `06-cover-letter-templates.md`.
+
+  **There is deliberately no fallback renderer.** WeasyPrint was evaluated and
+  rejected: partial flexbox/grid support would paginate differently from the
+  browser the templates were designed in, silently. Missing Chromium exits `2`
+  with the install command.
+
+  The motivating defect was ATS reading order: a two-column CV whose sidebar
+  carries information extracts scrambled. The renderer also enforces the page
+  count, so the render doubles as the length check.
+- **CI: the two-leg `latex-smoke` job is replaced by `render-smoke`**, which
+  renders the master CV through Chromium, verifies an extractable text layer, and
+  asserts that the section headings extract **in document order** - the check that
+  catches a regression back to a multi-column layout.
+- **`tests/test_latex_guidance.py` became `tests/test_document_guidance.py`**, with
+  every guard translated rather than dropped: the `\item [text]` trap becomes the
+  unescaped `<` that silently swallows a line, the `%` truncation becomes the HTML
+  escapes, and the `pdftotext -enc UTF-8` guard is unchanged (it concerns the
+  extractor, not the renderer). Two guards are new: single-column layout, and no
+  residual LaTeX instructions in the prompts.
+- **Danish portals are documented as disabled**, not active. They ship
+  `enabled: false` and `/scrape` reports them under `skipped (disabled)`.
+
+
 - **`/rank` now consumes the `posted_date` #391 persists** (#390, the deferred second
   half) - Step 3 gains a staleness flag: a posting whose stored `posted_date` is more
   than 30 days old at rank time carries a visible ⚠ marker with its age spelled out
