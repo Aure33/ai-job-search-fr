@@ -321,6 +321,12 @@ Both documents render through **headless Chromium**. Use the commands from the
     --screenshot cover_letters/cover_<company>_<role>.png
 ```
 
+**Leave `[DATE]` as a token in the letter source.** The renderer stamps it with today's
+date in French form; `--date YYYY-MM-DD` overrides it. Every render prints the date it
+stamped along with the reminder that it is the **render** date, not the **send** date —
+**repeat that reminder to the user when you present the documents**, because a letter dated
+several days before it is actually sent reads as a recycled template.
+
 - Pass `--pages 2` for the CV only when it genuinely needs two pages. **The renderer
   enforces the count and exits non-zero on a mismatch**, so the render step *is* the length
   check — there is no way to ship the wrong length by accident.

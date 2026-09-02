@@ -57,8 +57,12 @@ class TestTemplateCarriesTheToken(unittest.TestCase):
         )
 
     def test_the_token_sits_in_the_place_date_line(self):
+        # Match the markup, not the CSS rule of the same name - `.place-date {`
+        # appears first in the file and would otherwise be what this picks up.
         html = COVER_TEMPLATE.read_text(encoding="utf-8")
-        line = next(l for l in html.splitlines() if "place-date" in l)
+        line = next(
+            l for l in html.splitlines() if '<p class="place-date"' in l
+        )
         self.assertIn(DATE_TOKEN, line)
 
 
