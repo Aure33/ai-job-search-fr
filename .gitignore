@@ -120,3 +120,7 @@ company_research/*.json
 
 # Brainstorm mockups (superpowers visual companion) - never ship
 .superpowers/
+
+# Personal target-company list for ats-careers-search. Which employers you
+# watch is personal strategy; it must never reach a public repo.
+.agents/skills/ats-careers-search/cli/boards.json
