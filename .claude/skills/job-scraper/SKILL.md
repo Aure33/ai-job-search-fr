@@ -120,6 +120,55 @@ For every candidate:
 - Skip if the URL or company+title combo already exists in `seen_jobs.json`
 - Skip if the company+role already appears in `job_search_tracker.csv`
 
+#### Cross-source deduplication (run this before Step 2.5)
+
+**With five sources running, the same opening arrives several times under a
+different URL each time.** Aggregators rewrite links, append tracking parameters
+and normalise titles differently:
+
+```
+France Travail : "Développeur Full Stack (H/F)"   ACME       https://candidat.francetravail.fr/…
+Adzuna         : "Développeur Full Stack F/H"     ACME SAS   https://adzuna.fr/details/…
+freehire       : "Developpeur full-stack  (H/F)"  Acme       https://jobs.lever.co/…?utm_source=freehire
+```
+
+URL matching alone sees three jobs. The user reads the same posting three times
+and `/rank` scores it three times.
+
+**Use `tools/dedup.py` rather than eyeballing it.** It is the executable form of
+this rule:
+
+```bash
+cat pooled_results.json | python3 tools/dedup.py > deduplicated.json
+```
+
+Or as a library: `from dedup import deduplicate`.
+
+It matches on, in order:
+
+1. **canonical URL** — the same link once tracking parameters, scheme, `www.`,
+   fragment, parameter order and trailing slash are normalised away;
+2. **normalised company + title + date** — gender markers (`(H/F)`, `F/H`,
+   `x/f/m`) stripped, accents and punctuation folded, legal forms (`SAS`,
+   `S.A.R.L.`, `France`, `Group`) removed, publication dates within 3 days.
+
+The merged entry keeps the **richest** copy — the one with the most non-empty
+fields, so an aggregator entry carrying a description and a salary wins over a
+bare listing — and records every contributing source in `duplicate_sources`, so
+a merged row still shows it was seen more than once.
+
+**It deliberately under-merges rather than over-merges.** There is no fuzzy
+string distance: a near-miss threshold would silently merge a back-end and a
+front-end role at the same company, and that failure is invisible — the swallowed
+posting simply never appears. A duplicate row costs a glance; a swallowed row
+costs an application.
+
+Two consequences worth knowing:
+- **Seniority is never stripped**: "Développeur" and "Lead Développeur" stay
+  separate.
+- **A posting with no company or no title is never merged with another**: two
+  anonymous listings are not evidence of being the same job.
+
 ### Step 2.5: Mass-Posting Detection (within this run)
 
 A distribution pattern worth flagging to the user as a caution signal, not as an accusation against the employer - it describes how a listing is being distributed, not a verdict on whether the company is legitimate. It alone proves nothing is wrong (companies do legitimately hire the same role across several cities); flag it so the user can factor it in when deciding whether to invest time, don't downgrade fit or silently exclude the result because of it.
