@@ -49,6 +49,15 @@ ALLOWED_PERMISSIONS = {
     "Bash(bun run .agents/skills/jobnet-search/cli/src/cli.ts:*)",
     "Bash(bun run .agents/skills/linkedin-search/cli/src/cli.ts:*)",
     "Bash(bun run .agents/skills/freehire-search/cli/src/cli.ts:*)",
+    # French-market portals added by this fork. These were built during the
+    # 2026-09-02 run and their settings.json entries were forgotten three
+    # times running, so /scrape prompted for approval on every call to its
+    # own primary source. Added deliberately here, which is the review step
+    # the comment above describes.
+    "Bash(bun run .agents/skills/francetravail-search/cli/src/cli.ts:*)",
+    "Bash(bun run .agents/skills/ats-careers-search/cli/src/cli.ts:*)",
+    "Bash(bun run .agents/skills/adzuna-search/cli/src/cli.ts:*)",
+    "Bash(bun run .agents/skills/apec-search/cli/src/cli.ts:*)",
     "Bash(python salary_lookup.py:*)",
     "Bash(python3 salary_lookup.py:*)",
     "Bash(python tools/verify_pdf.py:*)",

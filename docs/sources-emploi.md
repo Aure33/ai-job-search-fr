@@ -24,8 +24,8 @@ catégories cibles (développement web, IA appliquée, QA).
    la liste d'entreprises**, que tu dois choisir toi-même.
 4. Rien d'autre ne mérite d'être implémenté aujourd'hui.
 
-**Ce que je ferais en premier, concrètement :** l'APEC, si tu valides le point CGU
-ci-dessous. Sinon Adzuna.
+**Fait :** l'APEC est implémentée depuis le 2026-09-03, CGU vérifiées. Reste Adzuna,
+en attente de la clé.
 
 ---
 
@@ -34,7 +34,7 @@ ci-dessous. Sinon Adzuna.
 | Source | Accès | robots.txt | Clé | Coût | Volume Bordeaux | Unicité | Effort | Verdict |
 |---|---|---|---|---|---|---|---|---|
 | **freehire** | API REST (déjà en place) | n/a | non | gratuit | 89 « développeur », 434 toutes catégories | **très forte** | 0 h | **garder actif** |
-| **APEC** | API JSON interne | **aucun disallow** | non | gratuit | 98 « développeur » (33) | forte, cadres | 3 h | **implémenter — après validation CGU** |
+| **APEC** | API JSON interne | **aucun disallow** | non | gratuit | 98 « développeur » (33) | forte, cadres | fait | **implémenté 2026-09-03 — CGU vérifiées** |
 | **Adzuna** | API officielle | `Disallow: /` sur `api.` (voir note) | oui | gratuit | non mesuré | à mesurer | 3 h | **implémenter maintenant** |
 | **ATS carrières** | API publiques de board | autorisé (GH, Lever) | non | gratuit | 0 sur les boards testés | très forte quand ciblée | 4 h | **implémenter maintenant** |
 | Welcome to the Jungle | — | **interdit** | — | — | — | — | — | **ne pas implémenter** |
@@ -76,14 +76,14 @@ vente), mais **filtré sur Bordeaux + mot-clé, le signal développement est bon
 
 ---
 
-## 2. APEC — **implémenter, après un point CGU à trancher**
+## 2. APEC — **implémentée le 2026-09-03**
 
 | Champ | Contenu |
 |---|---|
 | Accès | **API JSON interne**, non documentée mais stable et directement appelable |
 | Endpoint | `POST https://www.apec.fr/cms/webservices/rechercheOffre` |
 | `robots.txt` | `User-agent: *` suivi d'**aucune ligne `Disallow`**. Vérifié : `grep -c '^Disallow'` = **0**. Le fichier ne liste que des sitemaps, dont `sitemap_offres_search_engine.xml.gz` |
-| CGU | **NON VÉRIFIÉES — voir le blocage ci-dessous** |
+| CGU | **vérifiées le 2026-09-03** — aucune clause sur l'accès automatisé. Voir ci-dessous |
 | Clé | **aucune** |
 | Inscription | aucune |
 | Coût | gratuit |
@@ -116,22 +116,84 @@ Mapping vers le contrat de portail (section 2.5 de MISSION.md) : `numeroOffre`�
 `intitule`→`title`, `nomCommercial`→`company`, `lieuTexte`→`location`,
 `datePublication`→`date`, `url` construite depuis `numeroOffre`.
 
-> ### 🔴 Blocage : les CGU n'ont pas pu être vérifiées
+> ### ✅ Débloqué le 2026-09-03 — implémenté
 >
-> `robots.txt` est le signal lisible par une machine, et il n'interdit **rien**. Mais je
-> n'ai pas réussi à lire les conditions d'utilisation destinées aux humains :
-> `apec.fr/mentions-legales.html` et `apec.fr/cgu.html` renvoient une page vide (261
-> caractères après rendu Chromium — mauvaises URL, ou contenu chargé autrement).
+> **Ce qui bloquait.** Le `robots.txt` est le signal lisible par une machine et il
+> n'interdit rien, mais je n'avais pas su lire les conditions destinées aux humains :
+> `apec.fr/mentions-legales.html` et `apec.fr/cgu.html` renvoyaient une page vide.
+> Règle 6 du chantier de nuit : en cas de doute, documenter, ne pas implémenter.
 >
-> **La règle 6 du chantier de nuit dit : en cas de doute, ne pas implémenter, documenter.**
-> C'est ce que je fais. Un `robots.txt` permissif n'est pas une autorisation contractuelle,
-> et l'APEC est un organisme paritaire dont la base d'offres a probablement un statut
-> particulier.
+> **Ce qui a débloqué.** Aurélien a trouvé la bonne URL, qui n'est pas sur `www.apec.fr`
+> mais sur le site institutionnel :
 >
-> **Ce que tu dois faire :** ouvrir <https://www.apec.fr> et trouver les CGU / mentions
-> légales (probablement en pied de page), et vérifier s'il existe une clause sur
-> l'extraction automatisée ou la réutilisation de la base de données. Si rien ne l'interdit,
-> c'est la source que j'implémenterais en premier.
+> | Élément | Valeur |
+> |---|---|
+> | **URL** | <https://corporate.apec.fr/home/informations-legales-et-conditio.html> |
+> | **Titre** | « Informations légales et conditions générales d'utilisation du site » |
+> | **Date de lecture** | **2026-09-03** |
+> | Accès automatisé, robots, crawling | **aucune clause** |
+> | Extraction / réutilisation de la base | **aucune clause**, pas de droit du producteur de base de données invoqué |
+> | Usage strictement personnel | **aucune clause** |
+> | Seule restriction | « toute représentation, reproduction ou diffusion, intégrale ou partielle du site, sur quelque support que ce soit, sans l'autorisation expresse et préalable de l'Apec » |
+>
+> **Lecture retenue.** Cette dernière clause est une réserve de droits classique sur le
+> contenu : elle vise la **republication**, pas la consultation. Lire des offres pour sa
+> propre recherche d'emploi n'est pas une diffusion. Rien ne vise l'accès automatisé.
+>
+> **Régime appliqué**, identique à `linkedin-search` : usage personnel, volume bas, aucune
+> rediffusion du contenu des annonces. Plafonds volontairement plus stricts que
+> `francetravail-search` — 100 offres par page contre 150, fenêtre de 200 contre 300, et
+> **1 seconde entre deux appels contre 250 ms**. La raison est explicite : France Travail est
+> une API officielle utilisée sous licence de réutilisation publiée avec des identifiants
+> qu'Aurélien possède ; l'APEC est un endpoint non documenté sur un site qui ne nous
+> autorise rien — il ne nous interdit rien. **Une permission déduite mérite une empreinte
+> plus petite qu'une permission accordée.**
+>
+> **À revérifier** si l'APEC change ses conditions : les deux URL ci-dessus, aux mêmes
+> points. C'est la raison d'être de ce tableau.
+
+### Implémenté : `.agents/skills/apec-search/` — 64 tests
+
+**`search` seulement, pas de `detail`.** `GET /cms/webservices/offre/<id>` répond **401** :
+le texte complet d'une annonce est derrière un compte APEC. La page publique est une
+coquille Angular (12 ko, sans JSON-LD, sans texte). Le dépôt ne contourne pas une
+authentification, donc `descriptionExcerpt` porte l'extrait que l'APEC publie elle-même,
+avec `descriptionTruncated: true`, et `detail` sort en erreur en expliquant pourquoi plutôt
+que de déguiser un extrait en annonce complète. **Conséquence pour `/apply`** : une offre
+APEC ne peut pas être traitée depuis la seule CLI, il faut ouvrir l'URL.
+
+**Le salaire remonte bien, et il est distinguable d'une estimation.** Chaque résultat porte
+`salaryEstimated: false` **explicitement**, jamais par omission : un consommateur doit
+pouvoir distinguer « ce n'est pas une estimation » de « le drapeau est absent ». C'est le
+contraste exact avec Adzuna, qui sert des salaires **prédits par un modèle** dans les mêmes
+champs qu'un vrai.
+
+`salaryMin` / `salaryMax` sont extraits du texte, et **les `null` sont porteurs de sens** :
+« A partir de 33 k€ » donne `max: null`, pas `max: 33000`. Sans ça, un plancher à 33 000 €
+écartait une offre ouverte vers le haut — le filtre jetait exactement ce qu'il cherchait.
+De même, `--min-salary` **conserve** une offre sans salaire annoncé : une absence n'est pas
+un salaire bas, et écarter tous les « A négocier » masquerait une grande partie du marché
+en ayant l'air de fonctionner.
+
+**Piège mesuré, et la raison de la liste blanche `--contract`.** Sur
+`motsCles=développeur, lieux=["33"]` :
+
+| Filtre | `totalCount` |
+|---|---|
+| aucun | 102 |
+| `101888` | 100, toutes avec `contractDuration: 0` ⇒ **CDI** |
+| `101887` | 2, durées de 7 et 12 mois ⇒ **CDD** |
+| `999999` | **102** — un code inconnu est **ignoré** |
+
+Un code invalide ne provoque pas d'erreur : il renvoie le jeu **non filtré**. `--contract`
+refuse donc toute valeur inconnue au lieu de la transmettre. Les libellés CDI/CDD sont
+**déduits** de `contractDuration`, pas lus dans un référentiel publié — l'APEC n'en expose
+aucun sans compte. La déduction est forte (100/100 et 2/2), mais c'est une déduction, et
+elle est consignée comme telle.
+
+**Limite honnête :** la correspondance par mots-clés est lâche. « développeur » remonte des
+postes commerciaux dont le texte contient « un véritable développeur dans l'âme ». Filtrer
+sur l'intitulé, ou accepter du bruit.
 
 ---
 
