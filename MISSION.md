@@ -168,6 +168,18 @@ modification :
   la marge est délibérée, un quota horaire ou journalier invisible pouvant exister. Limiteur de
   débit côté client, **appels séquentiels, jamais de rafale parallèle**, en plus du backoff.
 - **Dépendances runtime : zéro.** `bun` + `fetch` natif suffisent.
+- **Un skill n'est « terminé » que si sa CLI est déclarée dans la liste blanche de
+  permissions** (`tools/security_guards.py` → `ALLOWED_PERMISSIONS`) **et** dans
+  `.claude/settings.json`, au même titre que les tests et le typecheck. Cette étape a été
+  oubliée trois fois sur francetravail-search, ats-careers-search et adzuna-search
+  pendant le chantier de nuit du 2026-09-02 — pas par inattention, mais parce que
+  l'exigence n'était écrite nulle part avant cette ligne. Conséquence mesurée :
+  `/scrape` redemandait une approbation à chaque appel de sa propre source
+  principale. `tools/security_guards.py` refuse déjà de démarrer si l'entrée manque
+  (c'est ce qui a permis de le rattraper) ; ce que ce paragraphe ajoute, c'est que
+  l'oubli initial n'est plus acceptable — la déclaration se fait dans le même tour que
+  le scaffolding, pas après coup.
+
 ### 2.6 Tests d'acceptation de la phase
  
 ```bash

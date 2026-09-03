@@ -95,6 +95,18 @@ and URL. For jobs worth a deeper look, fetch full detail with that portal's `det
 command (see its SKILL.md — do not guess flags) to extract **key requirements**,
 **application deadline**, and a brief description snippet.
 
+**A portal without a `detail` command (`apec-search`) cannot be deepened this way.**
+Verified 2026-09-04: the APEC's search response truncates `texteOffre` to a fixed 283
+characters on every offer sampled — the full posting sits behind an account this repo
+does not have, and the public offer page is an empty Angular shell with no readable
+text. Use the search result's `descriptionExcerpt` as-is (it is already what the CLI
+gives you) and write `"manual_description": true` on that entry in Step 4 — never
+attempt a `detail` call the portal does not support, and never `WebFetch` the offer
+URL expecting posting text: the page has none, and a fetch returning nothing there
+means "APEC never publishes this," not "the job is gone." `/rank` Step 2 must not
+score that emptiness as `expired`. APEC search results also carry no deadline field,
+so `deadline` stays `null` for these entries — not a missing value, an absent one.
+
 **Closed-at-source detection:** `linkedin-search detail` also returns `isActive`.
 `false` means the posting page itself renders LinkedIn's "No longer accepting
 applications" banner — the job died between being indexed and being fetched (expired
@@ -202,7 +214,8 @@ For each new job, do a rapid fit check (NOT the full evaluation from `04-job-eva
       "fit": "high/medium/low",
       "status": "new/skipped/ranked/expired",
       "portal": "<source portal skill, e.g. jobindex-search>",
-      "source": "cli/websearch"
+      "source": "cli/websearch",
+      "manual_description": "true (only when the portal has no `detail` command, e.g. apec-search) | omitted otherwise"
     }
   }
 }
@@ -211,6 +224,8 @@ For each new job, do a rapid fit check (NOT the full evaluation from `04-job-eva
 The `portal` field records which CLI skill produced the job (results are already tagged per portal in Step 1b - persist that tag here). Entries written before this field existed lack it; the health check (Step 4.75) attributes those by matching the URL's domain against each portal's base URL, so do not backfill.
 
 The `source` field records which mechanism produced the entry: `cli` for Step 1b portal-CLI output, `websearch` for the Step 1c fallback. This is what keeps a ghost-job report diagnosable after the run's summary is gone: a stored entry whose URL later resolves to nothing (or to a different job) reads very differently depending on whether it came from live CLI output or from a search index that can be weeks stale - and a presented job with no entry here at all points at fabrication, which Rule 1 forbids. Entries written before this field existed lack it; never backfill it - the mechanism was not recorded.
+
+The `manual_description` field is written `true` only for a portal whose CLI has no `detail` command to deepen a search hit (currently `apec-search` alone). It tells `/rank` and the dashboard that the stored `descriptionExcerpt` is genuinely all this scraper can retrieve - the offer URL is a page with no extractable text, not a dead link - so neither surface should treat a failed fetch on it as `expired`, and both should tell the user the full posting has to be opened by hand before applying. Omitted (never `false`) for every portal that has a working `detail` command.
 
 `/rank` extends this schema additively: ranked entries also carry `rank_score` (0–100 overall score), `rank_verdict` (fit band, e.g. "strong fit"), `rank_date` (ISO date of ranking), the veto fields `location_verdict` and `language_gate` (both PASS/FAIL/FLAG) with `language_note` (the quoted requirement explaining a non-PASS), and `strengths`/`gaps` (1-3 verbatim bullets each, copied from the scoring agent's findings). The `status` field is set to `"ranked"`. Do not drop any of these fields when re-writing entries. Entries ranked before `strengths`/`gaps` existed simply lack them; readers tolerate their absence and never backfill by guessing. Entries ranked before the verdict rename may carry a legacy PASS/FAIL/FLAG string in `location` - read that as the verdict when `location_verdict` is absent; in fresh entries `location` is always a place, never a verdict.
 
