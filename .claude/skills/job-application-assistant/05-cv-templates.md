@@ -18,7 +18,7 @@ framework_version: 1.4.3
 > - **Page limit:** 1 page, which is the normal case for this profile
 >
 > **This template is Aurélien's own CV**, with `[PLACEHOLDER]` insertion points — not a
-> document designed here. Montserrat, the slate/terracotta/peach palette, the photo, the
+> document designed here. Montserrat, the slate/terracotta/peach palette, the
 > sidebar, the six skill groups and the interests all come from his file and stay. A
 > generated CV must remain recognisably his.
 >
@@ -33,7 +33,7 @@ framework_version: 1.4.3
 Copy `templates/cv/html-aurelien/template.html` to `cv/main_<company>_<role>.html` and fill
 its `[PLACEHOLDER]` tokens. **The full placeholder list, the writing rules and the pitfalls
 live in `templates/cv/html-aurelien/manifest.md` — read it before drafting.** Only the
-tailorable content is a placeholder; identity, contact details, photo, languages, interests,
+tailorable content is a placeholder; identity, contact details, languages, interests,
 education and job titles/dates are literal and must never be retyped, because every retype
 is a chance to fabricate a date or an institution.
 

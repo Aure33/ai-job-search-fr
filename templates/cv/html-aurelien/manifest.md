@@ -10,9 +10,13 @@
 ## Ce template EST le CV d'Aurélien
 
 Il n'a pas été dessiné, il a été **repris**. Montserrat, la palette
-ardoise / terracotta / pêche, la photo circulaire, la barre latérale, les six
+ardoise / terracotta / pêche, la barre latérale, les six
 groupes de compétences, les centres d'intérêt : tout vient de son fichier et
-tout doit y rester. **Un CV généré doit rester reconnaissable comme le sien.**
+tout doit y rester — **à l'exception de la photo, bannie** (`01-candidate-profile.md`) :
+le template ne porte ni `.photo-wrap` ni `<img>`, et `tools/verify_pdf.py`
+refuse tout PDF embarquant une image matricielle. Un CV généré doit rester
+reconnaissable comme le sien, sans la photo. La barre latérale a repris
+3 mm de padding haut pour compenser le bloc supprimé.
 
 Trois écarts seulement le séparent de la source, tous nécessaires à
 l'extraction ATS, tous mesurés :
@@ -80,7 +84,7 @@ Pas de moteur de repli, délibérément — voir MISSION.md § 5.1.
 | `[DEKRA_BULLET_1..3]` | Trois puces. |
 | `[DGFIP_BULLET_1..3]` | Trois puces. |
 
-Tout le reste — identité, coordonnées, photo, langues, centres d'intérêt,
+Tout le reste — identité, coordonnées, langues, centres d'intérêt,
 formation, intitulés et dates de poste — est **littéral et ne se retape pas**.
 Ces données ne varient pas d'une candidature à l'autre, et chaque re-saisie est
 une occasion de fabriquer une date ou un nom d'établissement.
@@ -103,7 +107,7 @@ de non-régression construite **seul et depuis zéro** (Robot Framework, Seleniu
 Python, Azure DevOps). Sur une annonce de développement web ou d'IA, c'est
 l'autonomie et la livraison de bout en bout qu'on met en avant.
 
-**Jamais dans un CV :** âge ou date de naissance, situation familiale, permis de
+**Jamais dans un CV :** âge ou date de naissance, photographie, situation familiale, permis de
 conduire (sauf exigence explicite de l'annonce), et **jamais le plancher
 salarial** — c'est un seuil d'évaluation interne.
 

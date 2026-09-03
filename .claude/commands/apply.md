@@ -182,9 +182,9 @@ claims all fall under this rule.
 - **Start from `templates/cv/html-aurelien/template.html`** and fill its `[PLACEHOLDER]`
   tokens. Read `templates/cv/html-aurelien/manifest.md` first — it carries the placeholder
   list, the writing rules and the pitfalls. **This template is Aurélien's own CV**: a
-  generated CV must stay recognisably his. Never redesign it, never drop the sidebar, the
-  photo, the palette or a skill group. `html-monocolonne` is kept but **disabled** (plan B)
-- Only the tailorable tokens are rewritten. **Identity, contact details, photo, languages,
+   generated CV must stay recognisably his. Never redesign it, never drop the sidebar, the
+   palette or a skill group. `html-monocolonne` is kept but **disabled** (plan B)
+- Only the tailorable tokens are rewritten. **Identity, contact details, languages,
   interests, education, job titles and dates are literal and are never retyped** — each
   retype is a chance to fabricate a date or an institution
 - **The requirement is extraction order, not column count.** Never put `position: absolute`
@@ -461,6 +461,7 @@ Run the full verification checklist from `CLAUDE.md` now — this is the **only*
 
 ### Verification Checklist
 Report pass/fail for each item in the CLAUDE.md verification checklist (factual accuracy, targeting, consistency, quality).
+- Photo absente + `tools/verify_pdf.py` passé (le contrôle échoue sur toute image matricielle embarquée).
 - Final chronology check (drafter): la chronologie de la lettre — durées, intitulés, ordre DGFIP→DEKRA — doit matcher le profil au mois près before finalizing.
 
 ### Key Tailoring Decisions

@@ -118,6 +118,98 @@ def find_hyphenation_artefacts(text):
     return found
 
 
+def _count_images_pypdf(pdf_path):
+    """Count /Image XObjects with pypdf. Returns int, or None if unusable."""
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        return None
+    try:
+        reader = PdfReader(str(pdf_path))
+    except Exception:
+        return None
+    seen = set()
+    count = 0
+
+    def walk(xobjects):
+        nonlocal count
+        for obj in xobjects.values():
+            try:
+                resolved = obj.get_object()
+            except Exception:
+                continue
+            if id(resolved) in seen:
+                continue
+            seen.add(id(resolved))
+            try:
+                subtype = resolved.get("/Subtype")
+            except Exception:
+                continue
+            if subtype == "/Image":
+                count += 1
+            elif subtype == "/Form":
+                try:
+                    nested = resolved.get("/Resources", {}).get("/XObject", {})
+                except Exception:
+                    continue
+                if nested:
+                    walk(nested)
+
+    for page in reader.pages:
+        try:
+            resources = page.get("/Resources") or {}
+            xobjects = resources.get("/XObject") or {}
+        except Exception:
+            continue
+        if xobjects:
+            walk(xobjects)
+    return count
+
+
+def _count_images_pdfimages(pdf_path):
+    """Count images with Poppler `pdfimages -list`. Returns int or None."""
+    try:
+        output = subprocess.run(
+            ["pdfimages", "-list", str(pdf_path)],
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        ).stdout
+    except FileNotFoundError:
+        return None
+    except subprocess.CalledProcessError:
+        return None
+    # Two header lines, then one row per image starting with a page number.
+    rows = [
+        line
+        for line in output.splitlines()[2:]
+        if line.strip() and re.match(r"^\s*\d+\s", line)
+    ]
+    return len(rows)
+
+
+def count_embedded_images(pdf_path):
+    """Return (image_count, backend_name) for raster images in the PDF.
+
+    pypdf first, Poppler `pdfimages -list` as fallback. Fail-closed: if
+    neither backend is available the count cannot be established, so raise
+    instead of silently passing — the photo ban must never pass unchecked.
+    """
+    count = _count_images_pypdf(pdf_path)
+    if count is not None:
+        return count, "pypdf"
+    count = _count_images_pdfimages(pdf_path)
+    if count is not None:
+        return count, "pdfimages"
+    raise VerificationError(
+        "cannot check for embedded images: neither pypdf (`pip install pypdf`) "
+        "nor Poppler `pdfimages` (same poppler-utils package as pdftotext) is "
+        "available"
+    )
+
+
 def verify_pdf(
     pdf_path,
     expected_pages=None,
@@ -167,6 +259,21 @@ def verify_pdf(
                 "pasted U+2010/U+00AD characters in the source). Pass "
                 "--allow-hyphenation only to inspect a document you are not shipping."
             )
+
+    # Blocking, not a warning: drafts must carry no photograph (profile ban),
+    # and a CV/cover letter has no other legitimate raster content — the
+    # templates embed fonts as base64 and paint bullets with CSS gradients, so
+    # any /Image XObject is a photo (or a regression smuggling one in).
+    # Existing photo-free PDFs embed zero images, so the threshold is strict
+    # zero with no allowlist: if a template ever needs a legitimate bitmap,
+    # document it here with a threshold instead of weakening this silently.
+    image_count, image_backend = count_embedded_images(pdf_path)
+    if image_count:
+        raise VerificationError(
+            f"PDF embeds {image_count} raster image(s) (backend: {image_backend}): "
+            "CVs and cover letters must contain no photograph and no other "
+            "bitmap — remove the <img> from the template source and re-render"
+        )
 
     normalized = normalize_text(extracted_text)
     if len(normalized) < min_chars:

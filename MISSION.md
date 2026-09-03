@@ -275,7 +275,7 @@ l'extraction.
 
 **Template actif : `cv/CV_Aurelien_Jesson-Daniel.html` — le CV d'Aurélien lui-même**,
 avec des points d'insertion `[PLACEHOLDER]`. Montserrat, palette ardoise/terracotta/pêche,
-photo, barre latérale, six groupes de compétences, centres d'intérêt : tout est conservé.
+barre latérale, six groupes de compétences, centres d'intérêt : tout est conservé.
 Le seul défaut d'extraction mesuré était `position: relative` sur `ul.duties li` ; la puce
 est repeinte en `background-image`, ce qui corrige l'ordre sans toucher au rendu
 (56 pixels sur 891 662, soit 0,0063 %).
@@ -383,6 +383,15 @@ Pour chaque catégorie, indique le mapping vers les paramètres de chaque portai
 7. Commit propre, par phase, sur une branche dédiée.
 ---
  
+## Règle d'arbitrage — employeur nommé vs cabinet (décision 2026-09-04)
+
+À score équivalent, un employeur nommé passe TOUJOURS devant un cabinet à
+client anonymisé (arbitrage Lectra vs NEXTGEN RH) : une offre portée par
+l'employeur lui-même est vérifiable et actionnable, une offre de cabinet
+masque le client final.
+
+---
+
 ## Critères d'acceptation finaux
  
 - [ ] `/scrape` remonte des offres CDI réelles sur Bordeaux via l'API France Travail

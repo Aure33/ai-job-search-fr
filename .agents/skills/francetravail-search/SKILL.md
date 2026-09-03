@@ -49,6 +49,10 @@ The access token (~25 min) is cached outside the repository, in
 `$XDG_CACHE_HOME/francetravail-search/` (or `~/.cache/...`), mode `0600`, keyed
 by a hash of the client id. Nothing secret is ever written inside the repo.
 
+> **Lance la CLI depuis la racine du repo** — Bun charge `.env` depuis le cwd :
+> depuis `/tmp` (ou ailleurs) les variables manquent et la CLI échoue en
+> `MISSING_CREDENTIALS`, même avec un `.env` valide à la racine.
+
 ## Commands
 
 ```bash

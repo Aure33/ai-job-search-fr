@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from tools.verify_pdf import (
     VerificationError,
+    count_embedded_images,
     extract_text_layer,
     parse_page_count,
     run_tool,
@@ -27,8 +28,16 @@ class VerifyPdfTests(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.pdf = Path(self.temp_dir.name) / "example.pdf"
         self.pdf.touch()
+        # The fixture is an empty file, not a real PDF: no backend can count
+        # its images, so stub the counter (fail-closed would raise). The guard
+        # itself is covered by ImageGuardTests below.
+        self._images = patch(
+            "tools.verify_pdf.count_embedded_images", return_value=(0, "pypdf")
+        )
+        self._images.start()
 
     def tearDown(self):
+        self._images.stop()
         self.temp_dir.cleanup()
 
     @patch("tools.verify_pdf._extract_pypdf", return_value=None)
@@ -93,6 +102,71 @@ class VerifyPdfTests(unittest.TestCase):
         self.assertEqual(text, "poppler text")
         self.assertEqual(pages, 2)
         self.assertEqual(mock_run_tool.call_args_list[0][0][0][:3], ["pdftotext", "-layout", "-enc"])
+
+
+class ImageGuardTests(unittest.TestCase):
+    """The photo ban in tools/verify_pdf.py must block, not warn.
+
+    Drafts must carry no photograph (profile ban), and a CV/cover letter has
+    no other legitimate raster content — templates embed fonts as base64 and
+    paint bullets with CSS gradients. Existing photo-free PDFs embed zero
+    images, so the threshold is strict zero with no allowlist.
+    """
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.pdf = Path(self.temp_dir.name) / "example.pdf"
+        self.pdf.touch()
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    @patch("tools.verify_pdf.count_embedded_images", return_value=(2, "pypdf"))
+    @patch(
+        "tools.verify_pdf._extract_pypdf",
+        return_value=("Readable body text for the image guard", 1),
+    )
+    def test_rejects_pdf_with_embedded_images(self, _pypdf, _images):
+        with self.assertRaisesRegex(VerificationError, "2 raster image"):
+            verify_pdf(self.pdf)
+
+    @patch("tools.verify_pdf.count_embedded_images", return_value=(0, "pypdf"))
+    @patch(
+        "tools.verify_pdf._extract_pypdf",
+        return_value=("Readable body text for the image guard", 1),
+    )
+    def test_accepts_pdf_without_images(self, _pypdf, _images):
+        extractor, _text, _pages = verify_pdf(self.pdf)
+        self.assertEqual(extractor, "pypdf")
+
+    @patch("tools.verify_pdf._count_images_pypdf", return_value=None)
+    @patch("tools.verify_pdf._count_images_pdfimages", return_value=None)
+    def test_fails_closed_when_no_backend_is_available(
+        self, _pdfimages, _pypdf_counter
+    ):
+        with self.assertRaisesRegex(VerificationError, "cannot check"):
+            count_embedded_images(self.pdf)
+
+    @patch("tools.verify_pdf.subprocess.run")
+    def test_pdfimages_fallback_counts_listed_images(self, mock_run):
+        from tools import verify_pdf as vp
+
+        mock_run.return_value.stdout = (
+            "page   num  type   width height color comp bpc  enc interp  object ID x-ppi y-ppi size ratio\n"
+            "--------------------------------------------------------------------------------------------\n"
+            "   1     0 image     240    220  rgb     3   8  image  no       10   0  150   150  123K  77%\n"
+        )
+        self.assertEqual(vp._count_images_pdfimages(self.pdf), 1)
+
+    @patch("tools.verify_pdf.subprocess.run")
+    def test_pdfimages_fallback_accepts_header_only_output(self, mock_run):
+        from tools import verify_pdf as vp
+
+        mock_run.return_value.stdout = (
+            "page   num  type   width height color comp bpc  enc interp  object ID x-ppi y-ppi size ratio\n"
+            "--------------------------------------------------------------------------------------------\n"
+        )
+        self.assertEqual(vp._count_images_pdfimages(self.pdf), 0)
 
 
 class RunToolTests(unittest.TestCase):
