@@ -181,6 +181,13 @@ Two consequences worth knowing:
   separate.
 - **A posting with no company or no title is never merged with another**: two
   anonymous listings are not evidence of being the same job.
+- **Cabinet fingerprint (added 2026-09-04, after a real miss)**: a recruitment
+  agency reposts the same opening across portals under different titles
+  ("Développeur web" vs "Développeur Full Stack"). When two entries share the
+  same cabinet + the same named contacts + the same salary band + the same
+  team-size figure (e.g. squad of 12, 41-45 k€, Broncy/Maulard), treat them as
+  the same post even if the titles differ — compare the full texts before
+  drafting a second application.
 
 ### Step 2.5: Mass-Posting Detection (within this run)
 

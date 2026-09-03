@@ -1,7 +1,12 @@
-# ENVOI — 7 candidatures drafted, rien envoyé
+# ENVOI — 6 candidatures drafted, rien envoyé
 
 Ordre de priorité : employeurs nommés d'abord (par score), puis cabinets.
 Enregistrer chaque envoi avec `/outcome` avant toute nouvelle candidature.
+
+Déduplication du 2026-09-04 : les fiches Mercato FT et Mercato Adzuna visaient le
+MÊME poste (squad 12, 41-45 k€, Broncy/Maulard, C# phare + pont Java) atteint via
+deux portails. Candidature unique conservée : le drafted FT (fiche 6). Le drafted
+Adzuna est abandonné (tracker : `dropped`, fichiers supprimés).
 
 ---
 
@@ -33,16 +38,11 @@ Enregistrer chaque envoi avec `/outcome` avant toute nouvelle candidature.
 - PDF à joindre : `cv/main_lectra_ai-agent-engineer.pdf` + `cover_letters/cover_lectra_ai-agent-engineer.pdf`
 - Note : language gate FLAG (annonce FR+EN « courants », profil anglais professionnel) — assumé dans la lettre.
 
-## 6. Mercato de l'Emploi (cabinet) — Développeur Full Stack h/f — score 79
-- Canal : via l'annonce Adzuna https://www.adzuna.fr/details/5861018035 (doublon : https://www.adzuna.fr/details/5859669778 ; le bouton Adzuna redirige vers la source, à vérifier à l'envoi)
-- Destinataire nommé : Virginie Broncy, Cédric Maulard (contacts de l'annonce ; la lettre les cite sans civilité — à vérifier avant envoi)
-- PDF à joindre : `cv/main_mercato-adzuna_developpeur-fullstack.pdf` + `cover_letters/cover_mercato-adzuna_developpeur-fullstack.pdf`
-
-## 7. Mercato de l'Emploi (cabinet) — Développeur web H/F — score 77
+## 6. Mercato de l'Emploi (cabinet) — Développeur web H/F — score 77
 - Canal : via l'annonce France Travail https://candidat.francetravail.fr/offres/recherche/detail/6357179 (relais METEOJOB, compte candidat requis)
 - Destinataire nommé : Mme Virginie Broncy + M. Cédric Maulard (la lettre leur est adressée)
 - PDF à joindre : `cv/main_mercato_developpeur_web.pdf` + `cover_letters/cover_mercato_developpeur_web.pdf`
 
 ---
 
-Aucun des 7 canaux n'est l'e-mail : pas d'objet de mail à préparer.
+Aucun des 6 canaux n'est l'e-mail : pas d'objet de mail à préparer.
