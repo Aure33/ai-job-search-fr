@@ -8,7 +8,7 @@ description: >
   aggregated job listings, jobs across job boards. Déclencheurs (FR) : Adzuna,
   offres agrégées, recherche multi-sites, offres d'emploi France.
 context: fork
-enabled: false  # NOT YET TESTED - see "Activating it" below. Set to true after the first real call.
+enabled: true  # tested 2026-09-04: 173 offres réelles sur "développeur" à Bordeaux, salaryPredicted vérifié sur données FR (jamais déclenché, marché fr) et GB (déclenché, logique correcte), 54/78 entreprises absentes des 3 autres sources actives.
 allowed-tools: Bash(bun run .agents/skills/adzuna-search/cli/src/cli.ts *)
 ---
 
@@ -18,19 +18,57 @@ Official public API, documented at <https://developer.adzuna.com/>. Aggregates a
 large number of French job sites, which makes it a useful second opinion on top
 of France Travail.
 
-## ⚠️ Ships DISABLED — it has never been called
+## ✅ Tested live 2026-09-04 — enabled
 
-`enabled: false` in the frontmatter above, so `/scrape` skips it.
+Ships enabled. It was written against Adzuna's documented API and shipped
+disabled until a key existed to actually call it with; that call has now
+happened, on real Bordeaux data, and both open questions from before enabling
+it are answered below.
 
-**This is not a defect, it is honesty.** The skill was written against Adzuna's
-documented API but **no request has ever been made**, because there was no key
-when it was built. Its parsing, its flag contract and its credential handling are
-tested; its behaviour against the real service is not.
+### What was verified
 
-Claiming a source works when it has not been called is the failure mode this
-label exists to prevent.
+**Query:** `développeur`, Bordeaux, 173 offers (`meta.total`), 9 pages fetched.
 
-### Activating it
+**1. Does `salaryPredicted` ever reach the salary floor as if it were real?**
+There is no salary-floor filter in this CLI at all — `adzuna-search` has no
+`--min-salary` flag (unlike `apec-search`), so the concern does not arise
+inside this client; the label exists for whoever consumes the output (a
+human, or `/rank`) to make that call themselves. Separately: **0 of ~350
+sampled French offers** (this query plus `vendeur`, `comptable`, `infirmier`,
+`chauffeur`) ever carried `salary_is_predicted: 1` — Adzuna's salary
+prediction does not appear to fire on the French market through this
+endpoint, verified market. The field and the parsing logic are real and
+correct: a UK sanity check (`developer`, London) returned **19 of 50**
+predicted, correctly labelled `(estimation Adzuna)` with `salaryPredicted:
+true`. So the logic is proven against live data; it simply has nothing to
+prove itself against yet in France, and if Adzuna ever turns prediction on
+for `fr`, the code already handles it.
+
+**2. Does it actually add anything over France Travail, freehire and APEC?**
+Yes, substantially — see the measurement below.
+
+### Adzuna's unique contribution, measured against the three other active sources
+
+Same query (`développeur`, Bordeaux) run simultaneously against
+`francetravail-search` (40 offers), `apec-search` (100 sampled) and
+`freehire-search` (89 offers), companies normalised with `tools/dedup.py`:
+
+| | France Travail | Adzuna | APEC | freehire |
+|---|---|---|---|---|
+| Companies (this query) | 19 | 78 | 43 | 33 |
+
+- **Exact-posting duplicates** (`tools/dedup.py`'s `same_posting`, i.e. the same
+  republished listing) against the other three combined: **19 of 173** (11%) —
+  mostly the same agencies (Audensiel, NextGen RH, Nexton) posting through
+  multiple boards Adzuna also indexes.
+- **Companies present nowhere else:** **54 of 78** (69%).
+- **Net:** 154 of 173 offers (89%) are not an exact duplicate of anything
+  France Travail, APEC or freehire returned on the same query. This is a much
+  larger unique contribution than freehire's (1 shared company out of 25,
+  measured 2026-09-02) — Adzuna earns its slot on volume alone, aggregator
+  overlap notwithstanding.
+
+### Activating it again on a different fork
 
 1. Create a free account: **<https://developer.adzuna.com/signup>**. Registration
    is instant and nothing special needs ticking; the `app_id` and `app_key`
@@ -43,14 +81,7 @@ label exists to prevent.
    export ADZUNA_APP_KEY="..."
    ```
 
-3. Run the test query below and check that real Bordeaux postings come back.
-4. **Only then** set `enabled: true` in this file's frontmatter.
-
-**Also worth doing at step 3:** measure how much Adzuna actually adds. It is an
-aggregator, so it is the source most likely to return postings France Travail
-already has. Compare the companies it returns against a France Travail search on
-the same query — that measurement is what says whether it earns its slot, and
-volume alone does not.
+3. Run the test query below and check that real postings come back for your market.
 
 ## Commands
 

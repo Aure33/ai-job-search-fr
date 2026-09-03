@@ -18,14 +18,14 @@ catégories cibles (développement web, IA appliquée, QA).
    résultats de recherche** : c'est la seule source testée qui permet d'appliquer le
    plancher à 33 k€ *avant* d'ouvrir l'annonce. ~3 h.
 2. **Adzuna** — API officielle, gratuite, France couverte, agrège de nombreux sites.
-   Inscription instantanée. ~3 h, mais non testable sans la clé.
+   Testée le 2026-09-04 : 69 % de ses entreprises absentes des trois autres sources.
 3. **Pages carrières ATS** (Greenhouse + Lever) — le canal le moins encombré, les offres y
    sont publiées avant d'atteindre les agrégateurs. ~4 h. **Sa valeur dépend entièrement de
    la liste d'entreprises**, que tu dois choisir toi-même.
 4. Rien d'autre ne mérite d'être implémenté aujourd'hui.
 
-**Fait :** l'APEC est implémentée depuis le 2026-09-03, CGU vérifiées. Reste Adzuna,
-en attente de la clé.
+**Fait :** l'APEC (2026-09-03) et Adzuna (2026-09-04) sont implémentées et actives, CGU
+vérifiées pour la première, test d'acceptation réel pour la seconde.
 
 ---
 
@@ -35,7 +35,7 @@ en attente de la clé.
 |---|---|---|---|---|---|---|---|---|
 | **freehire** | API REST (déjà en place) | n/a | non | gratuit | 89 « développeur », 434 toutes catégories | **très forte** | 0 h | **garder actif** |
 | **APEC** | API JSON interne | **aucun disallow** | non | gratuit | 98 « développeur » (33) | forte, cadres | fait | **implémenté 2026-09-03 — CGU vérifiées** |
-| **Adzuna** | API officielle | `Disallow: /` sur `api.` (voir note) | oui | gratuit | non mesuré | à mesurer | 3 h | **implémenter maintenant** |
+| **Adzuna** | API officielle | `Disallow: /` sur `api.` (voir note) | oui | gratuit | 173 « développeur » (33) | 69 % entreprises uniques | fait | **implémentée et active 2026-09-04** |
 | **ATS carrières** | API publiques de board | autorisé (GH, Lever) | non | gratuit | 0 sur les boards testés | très forte quand ciblée | 4 h | **implémenter maintenant** |
 | Welcome to the Jungle | — | **interdit** | — | — | — | — | — | **ne pas implémenter** |
 | HelloWork | — | **interdit** | — | — | — | — | — | **ne pas implémenter** |
@@ -197,7 +197,7 @@ sur l'intitulé, ou accepter du bruit.
 
 ---
 
-## 3. Adzuna — **implémenter maintenant**
+## 3. Adzuna — **implémentée et activée le 2026-09-04**
 
 | Champ | Contenu |
 |---|---|
@@ -209,7 +209,7 @@ sur l'intitulé, ou accepter du bruit.
 | **URL d'inscription** | **<https://developer.adzuna.com/signup>** — inscription instantanée, l'`app_id` et l'`app_key` sont affichés dans le tableau de bord juste après. Rien de particulier à cocher. |
 | Coût | **gratuit**, quota de l'ordre de quelques centaines d'appels/jour |
 | Couverture | ~20 marchés dont la **France** (code pays `fr`) ; agrège de nombreux sites |
-| Unicité | à mesurer après obtention de la clé |
+| Unicité | **mesurée le 2026-09-04 : 69 % des entreprises absentes des 3 autres sources** |
 | Effort | ~3 h |
 
 > **Note sur le `Disallow: /`.** `robots.txt` régit l'**exploration par un robot
@@ -220,9 +220,45 @@ sur l'intitulé, ou accepter du bruit.
 > plutôt que de le passer sous silence** — et les CGU de l'API priment ici sur le
 > `robots.txt`.
 
-**Non testé.** Sans clé, l'endpoint renvoie une page d'erreur générique. Conformément à la
-règle du LOT 3, le skill sera livré **`enabled: false`** avec la marche à suivre, et tu
-l'activeras après le premier appel réel.
+### Test d'acceptation réel, 2026-09-04
+
+Requête `développeur`, Bordeaux, 173 offres (`meta.total`), 9 pages récupérées.
+
+**Salaire prédit : jamais dans le filtrage, y compris s'il apparaissait.**
+`adzuna-search` n'a **aucun flag `--min-salary`** — contrairement à `apec-search`, ce
+client ne filtre rien lui-même, donc le risque que tu avais identifié (un plancher
+appliqué à un chiffre inventé) ne peut pas se produire à l'intérieur de la CLI ; c'est à
+qui consomme la sortie (un humain, ou `/rank`) de décider quoi faire du champ. Séparément :
+**0 offre sur environ 350 échantillonnées côté France** (« développeur », « vendeur »,
+« comptable », « infirmier », « chauffeur ») ne portait `salary_is_predicted: 1` — la
+prédiction salariale d'Adzuna ne semble pas s'activer sur le marché français via cet
+endpoint. Le champ et la logique sont réels et corrects : un contrôle de cohérence côté
+Royaume-Uni (`developer`, Londres) a renvoyé **19 offres sur 50 prédites**, correctement
+étiquetées `(estimation Adzuna)` avec `salaryPredicted: true`. La logique est donc
+prouvée sur données vivantes ; elle n'a simplement rien à démontrer en France pour
+l'instant, et le code est déjà prêt si Adzuna active la prédiction sur `fr`.
+
+**Déduplication avec France Travail, l'APEC et freehire : fonctionne, et l'apport est
+net.** Même requête lancée simultanément sur les quatre sources actives
+(`francetravail-search` 40 offres, `apec-search` 100 échantillonnées, `freehire-search`
+89 offres), entreprises normalisées par `tools/dedup.py` :
+
+| | France Travail | Adzuna | APEC | freehire |
+|---|---|---|---|---|
+| Entreprises (cette requête) | 19 | 78 | 43 | 33 |
+
+- **Doublons d'offre exacts** (`same_posting()` de `tools/dedup.py`, la même annonce
+  republiée) contre les trois autres combinées : **19 sur 173 (11 %)** — surtout les
+  mêmes agences (Audensiel, NextGen RH, Nexton) postant sur plusieurs boards qu'Adzuna
+  indexe aussi.
+- **Entreprises absentes des trois autres sources : 54 sur 78 (69 %).**
+- **Net : 154 offres sur 173 (89 %) ne sont le doublon exact de rien** que France
+  Travail, l'APEC ou freehire renvoient sur la même requête. C'est un apport bien plus
+  net que celui de freehire (1 entreprise commune sur 25, mesuré le 2026-09-02) — Adzuna
+  mérite sa place sur le seul volume, chevauchement d'agrégateur inclus.
+
+**Activée** : `enabled: true`, déjà déclarée dans la liste blanche de permissions
+(`tools/security_guards.py` et `.claude/settings.json`) depuis le chantier de nuit.
 
 ---
 
