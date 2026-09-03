@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Aurélien Jesson-Daniel — CV</title>
+<style>
+/* ==========================================================================
+   CV mono-colonne — rendu par Chromium headless (tools/render_pdf.py)
+
+   CONTRAINTE STRUCTURELLE, NON NÉGOCIABLE : une seule colonne.
+   L'ordre du DOM est l'ordre de lecture, et c'est exactement l'ordre dans
+   lequel un ATS extrait le texte. Le CV deux colonnes qui a précédé ce
+   template s'extrayait dans le désordre ("PROFIL / FORMATION / EXPÉRIENCE"
+   d'affilée, puis les contenus mélangés) parce que la barre latérale portait
+   de l'information.
+
+   Sont donc proscrits pour du contenu : le positionnement hors flux, les
+   flottants, une grille multi-colonnes, et toute barre laterale.
+   ========================================================================== */
+
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+:root {
+  --ink:      #1a1a1a;
+  --muted:    #55606a;
+  --accent:   #1f4e79;
+  --rule:     #d4d9de;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+body {
+  margin: 0;
+  /* Pile système : aucune ressource externe, donc aucun téléchargement au
+     rendu et un fichier réellement autonome. */
+  font-family: "Source Sans Pro", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  /* --- RÉGLAGES DE DENSITÉ ---
+     Ce sont les quatre valeurs à ajuster en premier quand le CV déborde de
+     quelques lignes : font-size et line-height ici, puis `section
+     margin-top` et `.entry margin-bottom` plus bas. Elles tiennent une page
+     entière de contenu en plus ou en moins sans toucher à la structure.
+     Plancher lisible : 9.6pt / 1.3. En dessous, couper du contenu plutôt que
+     de rétrécir — voir la règle de coupe pondérée dans 05-cv-templates.md. */
+  font-size: 10pt;
+  line-height: 1.25;
+  color: var(--ink);
+  background: #fff;
+}
+
+/* ---------- En-tête ---------- */
+
+header { margin-bottom: 9px; }
+
+h1 {
+  font-size: 19pt;
+  line-height: 1.1;
+  letter-spacing: .2px;
+  margin: 0 0 2px;
+  font-weight: 700;
+}
+
+.title {
+  font-size: 11pt;
+  color: var(--accent);
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+/* Les coordonnées sont du TEXTE, en flux, jamais des icônes seules : un ATS
+   ne lit pas une icône, et un e-mail porté uniquement par un lien hypertexte
+   est invisible pour lui. */
+.contact {
+  font-size: 9.6pt;
+  color: var(--muted);
+  margin: 0;
+}
+.contact a { color: inherit; text-decoration: none; }
+.contact span:not(:last-child)::after {
+  content: " · ";
+  color: var(--rule);
+}
+
+/* ---------- Sections ---------- */
+
+section { margin-top: 9px; }
+
+h2 {
+  font-size: 10pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .9px;
+  color: var(--accent);
+  margin: 0 0 5px;
+  padding-bottom: 2px;
+  border-bottom: 1.2px solid var(--accent);
+  /* Un titre de section ne reste jamais seul en bas de page. */
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+p { margin: 0 0 6px; }
+
+.summary { margin: 0; text-align: justify; }
+
+/* ---------- Entrées (expérience, formation) ---------- */
+
+.entry {
+  margin-bottom: 6px;
+  /* Une entrée ne se coupe jamais entre son titre et ses puces : c'est
+     l'équivalent HTML du \needspace de l'ancien template LaTeX. */
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.entry:last-child { margin-bottom: 0; }
+
+.entry-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+/* Note : ce flex ne met en regard qu'un intitulé et une date sur UNE ligne.
+   Ce n'est pas une mise en page à deux colonnes — l'ordre du DOM (intitulé
+   puis date) reste l'ordre d'extraction. */
+
+.role { font-weight: 700; font-size: 10.2pt; }
+
+.dates {
+  font-size: 9.4pt;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.org {
+  font-size: 9.9pt;
+  color: var(--muted);
+  margin: 1px 0 3px;
+}
+
+ul {
+  margin: 3px 0 0;
+  padding-left: 15px;
+}
+li { margin-bottom: 2px; }
+li::marker { color: var(--accent); }
+
+/* ---------- Compétences et langues : en flux, pas en barre latérale ---------- */
+
+.skill-line {
+  margin: 0 0 4px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.skill-label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.note {
+  font-size: 9.2pt;
+  color: var(--muted);
+  font-style: italic;
+  margin-top: 7px;
+}
+</style>
+</head>
+<body>
+
+<!--
+  ============================================================================
+  CV MAÎTRE — SOURCE DE VÉRITÉ FACTUELLE
+  ============================================================================
+
+  Ce fichier n'est pas un modèle de mise en page : c'est l'un des TROIS garde-fous
+  anti-fabrication de `/apply`. L'audit de véracité (apply.md, étape 3) compare
+  chaque affirmation d'un CV ou d'une lettre adaptés à l'union de :
+
+      1. .claude/skills/job-application-assistant/01-candidate-profile.md
+      2. ce fichier  (cv/main_example.html)
+      3. la section Candidate Profile de CLAUDE.md
+
+  Une affirmation absente des trois est retirée du brouillon comme fabrication.
+
+  CONSÉQUENCES :
+  - Tout fait vrai doit ATTERRIR ICI (ou dans 01) le jour où il est confirmé.
+    Un fait qui ne vit que dans une conversation sera traité comme non étayé par
+    une session ultérieure et disparaîtra silencieusement des CV suivants.
+  - Les dates, intitulés et chiffres ci-dessous sont normatifs. Un CV adapté peut
+    reformuler et réordonner ; il ne peut pas changer un fait.
+  - Ce fichier remplace l'ancien `cv/main_example.tex` dans ce rôle. La chaîne
+    LaTeX n'existe plus dans ce dépôt.
+
+  Deux verrous d'honnêteté qui s'appliquent à ce contenu :
+  - « une vingtaine » de régressions : approximation donnée par Aurélien. Ne jamais
+    l'arrondir ni la convertir en pourcentage.
+  - Aucun chiffre de gain de temps sur la chaîne de tests : la référence manuelle
+    dépend de qui teste. Toute valeur serait inventée.
+
+  ORDRE DU DOM = ORDRE DE LECTURE = ORDRE D'EXTRACTION ATS.
+  Mono-colonne, jamais de barre latérale. Ne jamais réordonner en CSS.
+  ============================================================================
+-->
+
+<header>
+  <h1>Aurélien Jesson-Daniel</h1>
+  <p class="title">Développeur Full Stack</p>
+  <!-- E-mail et téléphone en texte littéral : c'est ce qu'un ATS sait lire. -->
+  <p class="contact">
+    <span>Bordeaux</span><span>06 41 56 22 40</span><span>aurejd33@gmail.com</span><span>linkedin.com/in/aurelien-jesson-daniel</span><span>github.com/Aure33</span>
+  </p>
+</header>
+
+<section>
+  <h2>Profil</h2>
+  <p class="summary">Développeur full stack formé en alternance, à l'aise du front au back comme sur l'industrialisation de ce que je livre. J'ai conçu et développé une large partie d'une application de gestion de la taxe de séjour à la DGFIP, puis monté seul une chaîne de tests automatisés sur des applications legacy chez DEKRA. Je cherche un CDI où construire du produit dans une équipe constituée.</p>
+</section>
+
+<section>
+  <h2>Expérience professionnelle</h2>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">Développeur Full Stack — Alternance</span>
+      <span class="dates">Octobre 2024 - aujourd'hui</span>
+    </div>
+    <div class="org">DEKRA · Bordeaux</div>
+    <ul>
+      <li>Rendu testables deux applications legacy (StarFleet, Lineos) : sélecteurs stables, environnement dédié, jeux de données maîtrisés — un préalable de développement avant tout test.</li>
+      <li>Conçu et monté seul la chaîne de tests de non-régression automatisés (Robot Framework, Selenium, Python, Azure DevOps) : une vingtaine de régressions interceptées avant la production.</li>
+      <li>Développement web front-end et back-end ; tests de charge sur Lineos.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">Développeur Web — Stage puis alternance</span>
+      <span class="dates">Avril 2023 - Août 2024</span>
+    </div>
+    <div class="org">DGFIP — ESI de Bordeaux · Bordeaux</div>
+    <ul>
+      <li>Développé front et back d'une large partie d'une application de gestion des taxes et délibérations (Vue.js, Java), dont la taxe de séjour en contexte de forte contrainte de délai.</li>
+      <li>Pris en charge des fonctionnalités de bout en bout en autonomie, au sein d'une équipe agile (sprints, dailies, revue de code).</li>
+      <li>Mis en place de premiers tests automatisés sur l'application, de ma propre initiative.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">Employé de commerce</span>
+      <span class="dates">Étés 2021 &amp; 2022</span>
+    </div>
+    <div class="org">Carrefour City · Bordeaux</div>
+    <ul>
+      <li>Conseil et relation client.</li>
+      <li>Travail en équipe, organisation et gestion du rayon.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Compétences</h2>
+  <p class="skill-line"><span class="skill-label">Front-end :</span> React · Vue.js · Next.js · JavaScript / TypeScript</p>
+  <p class="skill-line"><span class="skill-label">Back-end :</span> Java · Python · Node.js · C# · Symfony · SQL</p>
+  <p class="skill-line"><span class="skill-label">IA appliquée :</span> Intégration API Claude · MCP · conception d'agents</p>
+  <p class="skill-line"><span class="skill-label">Qualité &amp; outils :</span> Robot Framework · Selenium · Playwright · Git · Azure DevOps · Agile / Scrum</p>
+</section>
+
+<section>
+  <h2>Projets</h2>
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">Chaîne d'outils de recherche d'emploi (projet personnel)</span>
+    </div>
+    <ul>
+      <li>Client de l'API France Travail en TypeScript : OAuth2 client_credentials avec cache de jeton local en permissions restreintes, limitation de débit, backoff exponentiel, 123 tests automatisés. Développé avec Claude Code.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Formation</h2>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">Mastère 2 — Expert en Développement Full Stack</span>
+      <span class="dates">2024 - 2026</span>
+    </div>
+    <div class="org">Ynov Campus, Bordeaux — diplôme attendu septembre 2026</div>
+  </div>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">BUT Informatique</span>
+      <span class="dates">2021 - 2024</span>
+    </div>
+    <div class="org">IUT de Bordeaux — site de Gradignan</div>
+  </div>
+
+  <div class="entry">
+    <div class="entry-head">
+      <span class="role">Baccalauréat STI2D — option SIN</span>
+      <span class="dates">2021</span>
+    </div>
+    <div class="org">Lycée Alfred Kastler, Talence</div>
+  </div>
+</section>
+
+<section>
+  <h2>Langues</h2>
+  <p class="skill-line"><span class="skill-label">Français :</span> langue maternelle</p>
+  <p class="skill-line"><span class="skill-label">Anglais :</span> niveau professionnel</p>
+</section>
+
+<p class="note">Références disponibles sur demande.</p>
+
+</body>
+</html>

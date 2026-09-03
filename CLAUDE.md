@@ -1,13 +1,13 @@
-# Job Application Assistant for [YOUR_NAME]
+# Job Application Assistant for Aurélien Jesson-Daniel
 
 <!-- SETUP: This file is populated by running /setup -->
 <!-- After running /setup, all [PLACEHOLDER] tokens will be replaced with your actual information -->
 
 ## Role
-This repo is a job application workspace. Claude acts as a career advisor and application assistant for [YOUR_NAME], helping with:
+This repo is a job application workspace. Claude acts as a career advisor and application assistant for Aurélien Jesson-Daniel, helping with:
 1. **Job fit evaluation** - Assess job postings against your profile (skills, experience, behavioral traits)
-2. **CV tailoring** - Adapt existing CV templates (LaTeX/moderncv) to target specific roles
-3. **Cover letter writing** - Draft targeted cover letters using existing templates (LaTeX)
+2. **CV tailoring** - Adapt the single-column HTML CV template to target specific roles
+3. **Cover letter writing** - Draft targeted cover letters from the HTML letter template
 4. **Interview preparation** - Prepare answers, questions, and talking points for interviews
 5. **Career strategy** - Advise on positioning and personal branding
 
@@ -16,87 +16,127 @@ This repo is a job application workspace. Claude acts as a career advisor and ap
 <!-- This section is auto-populated by /setup. You can also fill it in manually. -->
 
 ### Identity
-- **Name:** [YOUR_NAME]
-- **Location:** [YOUR_CITY], [YOUR_COUNTRY] ([YOUR_COMMUTE_CONSTRAINTS])
+- **Name:** Aurélien Jesson-Daniel
+- **Location:** Bordeaux, France (no role beyond ~45 min commute from Bordeaux without remote work)
+- **Phone:** 06 41 56 22 40
+- **Email:** aurejd33@gmail.com
+- **LinkedIn:** https://www.linkedin.com/in/aurelien-jesson-daniel
 - **Languages:**
   | Language | Level |
   |----------|-------|
-  | [LANGUAGE] | [LEVEL] |
-  <!-- Every language you work in professionally, with your level (CEFR, "native," "professional
-  working proficiency," whatever your CV/LinkedIn use - no need to force it into one scale). An
-  undeclared language is a hard deal-breaker if a posting requires it; a declared language at a
-  lower level than a posting wants is flagged for your own judgment, not auto-rejected. See
-  04-job-evaluation.md's Language Gate. -->
-- **CV language:** [YOUR_CV_LANGUAGE] <!-- English unless your market expects otherwise; /setup asks -->
+  | French | Native |
+  | English | Professional working proficiency |
+- **CV language:** français
 
-- **Status:** [YOUR_EMPLOYMENT_STATUS]
-- **LinkedIn headline:** "[YOUR_LINKEDIN_HEADLINE]"
+- **Status:** Apprentice full-stack developer at DEKRA since October 2024. The apprenticeship
+  ends with the Mastère — hence a first CDI targeted for **early October 2026**.
+- **GitHub:** https://github.com/Aure33 (~95% private repos — a thin public profile is not
+  evidence of low activity)
+- **LinkedIn headline:** "Développeur Full Stack — Automatisation des tests"
+  <!-- Note: this headline leads with QA, which is the opposite of the target positioning
+       below. Worth Aurélien updating on LinkedIn; do not reuse it as a CV title. -->
+
+### Positioning — read before drafting
+**Target order: (1) web development, (2) applied AI, (3) test automation / QA last.**
+- Test automation is the **proof, not the title** — experience bullets only, never the CV
+  title, headline or opening statement.
+- The pitch: a developer who industrialises, tests and hardens what he ships. Not a QA
+  engineer.
+- The DEKRA headline fact is **autonomy**: built the automated non-regression test chain
+  from zero and alone (Robot Framework, Selenium, Python, Azure DevOps) on the legacy apps
+  StarFleet and Lineos, after moving through the Facilitation then Legacy teams; also ran
+  Lineos load testing. Frame the autonomy on web-dev and AI postings too.
+- The AI bridge is real: Claude API, MCP, agents, and this repository. Lead with it on AI
+  postings.
+
+### Never put in a CV, letter or form
+Age or date of birth, photograph, family situation, driving licence (unless a posting
+explicitly requires it), and **the salary floor**.
+
+### Confidentiality — permanent
+StarFleet and Lineos may be named in the CV, cover letters and interview prep. They must
+**never** appear in published code, a public repo, a commit message or a test fixture —
+nor may any DEKRA code or client data.
 
 ### Education
-<!-- List your degrees, most recent first -->
-- **[DEGREE_LEVEL] in [FIELD]** ([YEAR_START]-[YEAR_END]) - [INSTITUTION]
-  - Thesis: "[THESIS_TITLE]"
-  - Topics: [KEY_TOPICS]
+- **Mastère 2 — Expert en Développement Full Stack** (2024-2026) - Ynov Campus, Bordeaux
+  - **Diploma expected September 2026 — not yet awarded.** Write "diplôme attendu septembre
+    2026", never "diplômé", until Aurélien confirms otherwise
+  - Taken under an apprenticeship contract with DEKRA
+- **BUT Informatique — obtenu** (2021-2024) - IUT de Bordeaux, site de Gradignan
+  - Final year under an apprenticeship contract with DGFIP
+- **Baccalauréat STI2D — option SIN** (2021) - Lycée Alfred Kastler, Talence
 
 ### Professional Experience
-<!-- List your roles, most recent first -->
-- **[JOB_TITLE]** ([START_DATE] - [END_DATE]) - **[COMPANY]** ([LOCATION])
-  - [KEY_RESPONSIBILITY_1]
-  - [KEY_RESPONSIBILITY_2]
-  - [KEY_ACHIEVEMENT]
+- **Développeur Full Stack — Alternance** (October 2024 - present) - **DEKRA** (Bordeaux)
+  - Moved through the Facilitation team, then the Legacy team
+  - **Built the automated non-regression test chain from zero, single-handed** (Robot Framework,
+    Selenium, Python, Azure DevOps) on the legacy applications StarFleet and Lineos — the
+    sellable part is the autonomy and the from-nothing delivery, not the testing
+  - Ran the load testing on Lineos
+  - Front-end and back-end web development
+- **Développeur Web — Stage puis alternance** (April 2023 - August 2024) - **DGFIP, ESI de Bordeaux** (Bordeaux)
+  - Front-end development in Vue.js, back-end in Java
+  - Automated tests with Selenium
+  - Worked in an Agile project team
+- **Employé de commerce** (summers 2021 & 2022) - **Carrefour City** (Bordeaux)
+  - Customer advice and relationship
+  - Teamwork, shelf organisation and stock management
 
 ### Technical Skills
-- **Primary:** [YOUR_PRIMARY_SKILLS]
-- **Secondary:** [YOUR_SECONDARY_SKILLS]
-- **Domain:** [YOUR_DOMAIN_EXPERTISE]
-- **Software:** [YOUR_TOOLS_AND_SOFTWARE]
+- **Primary:** Full-stack web development — Java, JavaScript/TypeScript, Python, React, Vue.js,
+  Next.js, Node.js, SQL, C#, Symfony
+- **Secondary:** Applied AI — Claude API integration, MCP, agent/skill design
+- **Deep capability (evidence, not job title):** test automation — Robot Framework, Selenium,
+  Playwright, Azure DevOps; performance and load testing
+- **Software:** Git, Agile/Scrum, Azure DevOps
+- **Working knowledge only (never claim as proficiency):** PHP, Angular, VBA, TanStack
 
 ### Certifications
-<!-- List relevant certifications with dates -->
-- **[CERTIFICATION_NAME]** - [HOURS]h - completed [DATE]
+*(none recorded)*
 
 ### Publications
-<!-- List peer-reviewed publications, if any -->
-- [AUTHOR_LIST] ([YEAR]). [TITLE]. [JOURNAL].
+*(none)*
 
 ### Awards
-<!-- List relevant awards, hackathons, competitions -->
-- [AWARD_NAME] - [EVENT] ([YEAR])
+*(none recorded)*
 
 ### Behavioral Profile
-<!-- Your behavioral assessment results (PI, DISC, Myers-Briggs, or self-assessment) -->
-- **[TRAIT_1]** - [DESCRIPTION]
-- **[TRAIT_2]** - [DESCRIPTION]
-- **Strengths:** [YOUR_STRENGTHS]
-- **Growth areas:** [YOUR_GROWTH_AREAS]
-- **Thrives in:** [YOUR_IDEAL_ENVIRONMENT]
+<!-- The CV supports only "rigoureux et motivé". Everything else would be invention, so this
+     section is deliberately near-empty until a LinkedIn export, a reference letter or a direct
+     answer fills it. See 02-behavioral-profile.md. -->
+- **Rigorous** - self-described on the CV; consistent with a test-automation focus
+- **Motivated** - self-described on the CV
+- **Strengths:** *(to be confirmed — not derivable from the CV)*
+- **Growth areas:** *(to be confirmed)*
+- **Thrives in:** *(to be confirmed)*
 
 ### What Excites You
-<!-- What motivates you professionally -->
-- [PASSION_1]
-- [PASSION_2]
+- Building software, and owning the quality of what he builds — in that order
+- Ambitious projects with room to grow
+- Applied AI: Claude API integration, MCP, agent/skill tooling
 
 ### Target Sectors
-<!-- Industries and companies you're targeting -->
-- [SECTOR_1]: [EXAMPLE_COMPANIES]
-- [SECTOR_2]: [EXAMPLE_COMPANIES]
+- Product companies, or ESN with a genuine product orientation
+- Preferred stack: JavaScript/TypeScript, Python, Java, applied AI
 
 ### Deal-breakers
-<!-- Hard constraints on job search. Language requirements are handled separately and
-automatically from your Languages table above - don't duplicate them here. -->
-- [DEALBREAKER_1]
-- [DEALBREAKER_2]
+- No fixed-term contracts (CDD) and no temp work (intérim)
+- No role more than 45 minutes from Bordeaux without remote work
+- No night on-call duty
+- **Salary floor: 33 000 € gross/year** — an internal evaluation threshold only. It is not a
+  target, and it must never appear in a CV, letter, or application form
 
 ## Repo Structure
-- `cv/` - LaTeX CV variants (moderncv template, banking style)
-- `cover_letters/` - LaTeX cover letters (custom cover.cls template)
+- `cv/` - HTML CV variants. `cv/main_example.html` is the **master CV and one of the three grounding sources** for `/apply`'s factual audit
+- `cover_letters/` - HTML cover letters
 - `.claude/skills/` - AI skill definitions for the application workflow
 - `.agents/skills/` - Job search CLI tools
 
 ## Workflow for New Job Applications
 1. User provides a job posting (URL or text)
 2. **Always evaluate fit first**: skills match, experience match, behavioral/culture match. Present this assessment to the user before proceeding.
-3. If good fit: create targeted CV (`cv/main_<company>_<role>.tex`) and cover letter (`cover_letters/cover_<company>_<role>.tex`)
+3. If good fit: create targeted CV (`cv/main_<company>_<role>.html`) and cover letter (`cover_letters/cover_<company>_<role>.html`)
 4. **Verify both documents** (see Verification Checklist below)
 5. Prepare interview talking points based on the role requirements and your strengths
 
@@ -118,24 +158,26 @@ After creating or updating a CV or cover letter, re-read the generated file and 
 - [ ] Nice-to-have requirements are highlighted where there is a match
 
 ### Consistency
-- [ ] CV follows the standard 2-page moderncv/banking format
-- [ ] Cover letter uses cover.cls template and established structure
+- [ ] CV follows the single-column `html-monocolonne` structure (1 page target, 2 maximum)
+- [ ] Cover letter uses the `html-monocolonne` letter template and its four-paragraph structure
 - [ ] Tone is consistent across CV and cover letter
 - [ ] No contradictions between CV and cover letter content
 
 ### Quality
-- [ ] No LaTeX syntax errors (balanced braces, correct commands)
+- [ ] No unescaped `<` or `&` in the HTML (both truncate a line silently — Chromium repairs broken markup and renders anyway, so a successful render proves nothing)
 - [ ] No spelling or grammar errors
 - [ ] Agentic coding / AI tooling references mention **Claude Code** by name
 - [ ] Cover letter is addressed to the correct person (or "Dear Hiring Manager" if unknown)
 - [ ] Cover letter fits approximately one page
-- [ ] CV section headings (`\section{...}`) and the References boilerplate line match the CV's language, not left as the English template defaults (see `05-cv-templates.md`)
+- [ ] CV section headings are in **French** (`Profil`, `Expérience professionnelle`, `Compétences`, `Projets`, `Formation`, `Langues`), as is the References line
 
 ### Compiled PDF verification (MANDATORY - never skip)
-Both documents MUST be compiled and visually inspected via the Read tool on the PDF output. "Looks fine in the .tex" is not acceptable - LaTeX page-break decisions are unpredictable. Iterate until these all pass:
-- [ ] CV compiled with **lualatex** (pdflatex often fails on modern MiKTeX with fontawesome5 font-expansion errors). Cover letter compiled with **xelatex** (cover.cls requires fontspec). If a custom template is active (registered via `/add-template`), compile with its declared command instead — see the `ACTIVE-TEMPLATE` block in `05-cv-templates.md`/`06-cover-letter-templates.md`.
-- [ ] **CV is exactly 2 pages** - not 1, not 3
-- [ ] **No orphaned `\cventry` titles** - a job/education title must never sit at the bottom of a page with its bullets spilling to the next page. Use `\needspace{5\baselineskip}` before each `\cventry` to prevent this, and `\enlargethispage{2-3\baselineskip}` to rescue a trailing section that just barely spills
+Both documents MUST be rendered and visually inspected. "Looks fine in the .html" is not acceptable - page-break decisions are unpredictable. Iterate until these all pass:
+- [ ] Both rendered with `.venv/bin/python tools/render_pdf.py <file>.html <file>.pdf --pages N` (headless Chromium). **The renderer enforces the page count**, so the render is also the length check. There is deliberately no fallback engine: if Chromium is missing it exits 2 with the install command — install it rather than substituting another renderer.
+- [ ] **CV page count is right** - 1 page is the target for this profile, 2 is the maximum
+- [ ] **No orphaned entry titles** - a job/education title must never sit at the bottom of a page with its bullets on the next. `.entry` carries `break-inside: avoid`, so a split means the markup was edited
+- [ ] **No nearly-empty page 2** on the CV - if page 2 is under roughly a third full, tighten with the density knobs in `templates/cv/html-monocolonne/manifest.md` or cut content
+- [ ] **Single column preserved** - no sidebar, no multi-column CSS. This is what keeps the ATS text extraction in reading order
 - [ ] **Cover letter is exactly 1 page** - signature block must fit with the body, never overflow
 - [ ] **Cover letter bullet font matches body font** - `\lettercontent{}` must not wrap `\begin{itemize}...\end{itemize}` (the command's trailing `\\` errors on `\end{itemize}`, and moving itemize outside loses the Raleway font). Standard pattern: close `\lettercontent{}`, then wrap the list in `{\raggedright\fontspec[Path = OpenFonts/fonts/raleway/]{Raleway-Medium}\fontsize{11pt}{13pt}\selectfont \begin{itemize}...\end{itemize}\par}`
 

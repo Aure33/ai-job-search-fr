@@ -6,122 +6,115 @@ framework_version: 1.4.3
 
 <!-- SETUP: Profile statements and section ordering are personalized by running /setup -->
 
-## Template: LaTeX moderncv (Banking Style)
+<!-- BEGIN ACTIVE-TEMPLATE (managed by /add-template - do not edit by hand) -->
+> ## Active CV template: `html-aurelien`
+>
+> - **Source extension:** `.html`
+> - **Compile command:** `.venv/bin/python tools/render_pdf.py <file>.html <file>.pdf --pages 1`
+>   (the renderer exits non-zero on a mismatch, so the compile *is* the length check)
+> - **Engine:** Chromium headless via Playwright — **no fallback renderer**
+> - **Template files:** `templates/cv/html-aurelien/`
+> - **Manifest:** `templates/cv/html-aurelien/manifest.md` — **read it before drafting**
+> - **Page limit:** 1 page, which is the normal case for this profile
+>
+> **This template is Aurélien's own CV**, with `[PLACEHOLDER]` insertion points — not a
+> document designed here. Montserrat, the slate/terracotta/peach palette, the photo, the
+> sidebar, the six skill groups and the interests all come from his file and stay. A
+> generated CV must remain recognisably his.
+>
+> `/apply`'s drafting and compile steps use these values instead of anything in the stock
+> guidance below. The LaTeX toolchain this framework shipped with is **no longer in use**.
+>
+> **`html-monocolonne` is kept but DISABLED — plan B.** See below.
+<!-- END ACTIVE-TEMPLATE -->
 
-All CVs use the moderncv LaTeX package with the "banking" style and "blue" color scheme.
+## Template: `html-aurelien` (ACTIVE)
 
-**Output file:** `cv/main_<company>_<role>.tex`
-**Compile with:** **lualatex** on MiKTeX/TeX Live. pdflatex often fails on modern MiKTeX installs with `fontawesome5` font-expansion errors; lualatex handles the same sources cleanly.
-**Master reference:** `cv/main_example.tex` (comprehensive CV with all competencies, experience, and achievements - use as source when building targeted CVs)
+Copy `templates/cv/html-aurelien/template.html` to `cv/main_<company>_<role>.html` and fill
+its `[PLACEHOLDER]` tokens. **The full placeholder list, the writing rules and the pitfalls
+live in `templates/cv/html-aurelien/manifest.md` — read it before drafting.** Only the
+tailorable content is a placeholder; identity, contact details, photo, languages, interests,
+education and job titles/dates are literal and must never be retyped, because every retype
+is a chance to fabricate a date or an institution.
 
-### Compile command
+### The real structural rule: EXTRACTION ORDER, not column count
+
+The requirement is that the PDF's text layer **extracts in document order** — that is what
+an ATS reads. It is *not* a ban on visual columns, and the earlier wording ("single column,
+no exception") confused the means for the end.
+
+A sidebar is fine. What is not fine is anything that moves an element into the CSS
+positioned-descendants paint phase (CSS 2.1 Appendix E), because that phase is painted last
+and therefore extracts last. In this CV a single declaration — `position: relative` on
+`ul.duties li` — pushed all eight experience bullets to the **end** of the extraction,
+detached from their jobs: an ATS read "Employé de commerce" followed by "Automatisation des
+tests (Selenium, Robot Framework)".
+
+**Never put `position: absolute` or `position: relative` on an element that carries text.**
+Paint the decoration instead (the bullets are a `background-image` linear-gradient).
+
+### Verify on every generated CV
+
+- Text extracts in document order — each job immediately followed by its own bullets.
+- No hyphenation (U+00AD, U+2010, U+2011) or replacement (U+FFFD) characters.
+- Email and phone present as **literal text** in the extraction.
+- `letter-spacing` on the header lines stays at `0.8px`. Above that the title extracts
+  letter by letter (`D É V E L O P P E U R  F U L L  S T A C K`) while rendering perfectly —
+  measured, see the manifest. **Never compensate with hidden text:** several ATS treat
+  invisible text as manipulation, which is more disqualifying than a missing keyword.
+
+## Template: `html-monocolonne` — KEPT BUT DISABLED (plan B)
+
+`templates/cv/html-monocolonne/` is a genuinely single-column CV built here before the
+diagnosis above. It is **not** the active template and must not be used by `/apply`.
+
+It was written on the belief that Aurélien's two-column layout could not be salvaged. That
+belief was wrong: the layout was sound and one CSS declaration was at fault. Rebuilding a
+new document rather than repairing the supplied one lost his visual identity for nothing.
+
+It is kept for one narrow case: a specific ATS proving unable to read the original layout.
+Activating it is a deliberate decision, not a fallback, and it needs Aurélien's approval.
+
+### French section headings — verify every time
+
+`Profil`, `Expérience professionnelle`, `Compétences`, `Projets`, `Formation`, `Langues`.
+The CV language for this profile is **French**; an English heading left in place is a
+visible defect.
+
+### Contact line
+
+Email and phone are printed as **literal text**. A contact detail carried only by an icon
+or a hyperlink is invisible to an ATS.
+
+## Compile-and-Inspect Loop (MANDATORY)
 
 ```bash
-cd cv && lualatex -interaction=nonstopmode main_<company>_<role>.tex
+.venv/bin/python tools/render_pdf.py cv/main_<company>_<role>.html \
+    cv/main_<company>_<role>.pdf --pages 1 \
+    --screenshot cv/main_<company>_<role>.png
 ```
 
-Expected output: `Output written on main_<company>_<role>.pdf (2 pages, ...)`. Any page count other than 2 is a failure that must be fixed before presenting to the user.
+1. **Page count is enforced by the renderer.** A mismatch exits non-zero — you cannot ship
+   the wrong length by accident.
+2. **Read the PNG.** Check for truncated text, a grotesque widow or orphan, and any
+   overflow.
+3. **Never ship a nearly-empty page 2.** An early draft produced a second page holding 170
+   characters, which reads as a mistake. If page 2 is under roughly a third full, tighten
+   with the density knobs or cut content.
+4. **Iterate on the `.html`, re-render.** To fix a small overflow, use the knobs documented
+   in the manifest (`body font-size`, `body line-height`, `section margin-top`,
+   `.entry margin-bottom`) before cutting anything.
+5. **Clean up** the intermediate `.png` after the final render. Keep the `.html` and the
+   `.pdf`.
 
-## Document Structure
-
-```latex
-\documentclass[11pt,a4paper,sans]{moderncv}
-\moderncvstyle{banking}
-\moderncvcolor{blue}
-
-% Force the name and section headings to render in moderncv blue (color1).
-% Default banking leaves them black: moderncvstylebanking.sty's \colorlet
-% copies (not aliases) the pre-scheme accent colour, so the name colours are
-% frozen before \moderncvcolor runs. Re-let them after. \namefont is the hook
-% every name-style macro routes through, so this also works on moderncv 2.3.1
-% (Debian/Ubuntu apt), which has no \firstnamestyle/\lastnamestyle at all.
-\renewcommand*{\namefont}{\fontsize{34}{36}\bfseries\upshape}
-\colorlet{firstnamecolor}{color1}
-\colorlet{lastnamecolor}{color1}
-\colorlet{namecolor}{color1}
-\renewcommand*{\sectionstyle}[1]{{\sectionfont\color{color1}#1}}
-
-\usepackage[utf8]{inputenc}
-% moderncv loads hyperref itself in an \AtEndPreamble hook, so \hypersetup
-% must go in an \AtEndPreamble of our own: on moderncv < 2.4 a top-level
-% \usepackage{hyperref} clashes with the class's own
-% \RequirePackage[unicode]{hyperref}. From 2.4.0 the class passes its options
-% through \PassOptionsToPackage instead, which is what removes that clash.
-\AtEndPreamble{\hypersetup{
-    colorlinks=true,
-    linkcolor=blue,
-    filecolor=magenta,
-    urlcolor=blue,
-    pdftitle={[YOUR_NAME] - CV},
-    % Keep pdfpagemode=UseNone: this block runs after moderncv's own
-    % \AtEndPreamble (moderncv.cls sets pdfpagemode there), so a FullScreen
-    % value here would win and open every CV in fullscreen presentation mode.
-    pdfpagemode=UseNone,
-}}
-\usepackage[scale=0.77]{geometry}
-\usepackage{import}
-
-% Personal data
-\name{[FIRST_NAME]}{[LAST_NAME]}
-% If you have no address to list, DELETE this whole line. \address{}{}{} fails
-% with "There's no line here to end" on every moderncv version.
-\address{[YOUR_ADDRESS]}{}{}
-\phone[mobile]{[YOUR_PHONE]}
-\email{[YOUR_EMAIL]}
-\extrainfo{\href{[YOUR_LINKEDIN_URL]}{LinkedIn}, \href{[YOUR_GITHUB_URL]}{GitHub}}
-
-\begin{document}
-\makecvtitle
-
-% 1. Profile statement (1-3 sentences, tailored per role)
-% 2. Skills section
-% 3. Education section
-% 4. Professional Experience section
-% 5. Selected Publications (if applicable)
-% 6. Honors and Awards (if applicable)
-% 7. References
-
-\end{document}
-```
-
-### Color overrides
-
-The `\renewcommand*` on `\namefont` and the three `\colorlet` lines in the preamble are required on lualatex+MiKTeX. Without them the name and section headings render in black even though `\moderncvcolor{blue}` is set, which looks inconsistent with the rest of the blue accent scheme (links, bullet markers, contact icons). The cause: `moderncvstylebanking.sty` defines the name colours with `\colorlet`, which *copies* the accent colour as it is before the scheme is applied, so the name colours are frozen to the pre-scheme value; re-assigning them with `\colorlet` after `\moderncvcolor{blue}` (as the preamble does) re-pins them to `color1`. `\namefont` is the shared hook every name-style macro routes through, so the block is version-agnostic - including moderncv 2.3.1 from Debian/Ubuntu apt, which has no `\firstnamestyle`/`\lastnamestyle` at all. Both names render bold; if you prefer regular weight, change `\bfseries` to `\mdseries` in the `\namefont` line (the weight now lives there, so it applies to the whole name). Don't drop the overrides - on most modern installs the defaults render visibly wrong.
-
-### Spacing inside itemize lists (important)
-
-**Do not place `\vspace{...}` between `\item` entries in an `itemize` list.** Even though the source looks symmetric, this pattern occasionally produces a noticeably oversized gap before a single item: the inter-item `\vspace` creates a paragraph break that interacts unpredictably with the list's internal `\itemsep`, so LaTeX renders one of the gaps wider than the rest. Remove the inter-item `\vspace` and let `itemize` use its native uniform spacing.
-
-```latex
-% WRONG - intermittently produces an oversized gap before one bullet
-\begin{itemize}
-\item \textbf{Foo}: ...
-\vspace{1pt}
-\item \textbf{Bar}: ...
-\vspace{1pt}
-\item \textbf{Baz}: ...
-\end{itemize}
-
-% RIGHT - uniform spacing using the list's native itemsep
-\begin{itemize}
-\item \textbf{Foo}: ...
-\item \textbf{Bar}: ...
-\item \textbf{Baz}: ...
-\end{itemize}
-```
-
-Two related patterns are fine and should be kept:
-- `\vspace{1pt}` immediately after `\section{...}` (between section heading and first item) - this is between the heading and the list, not between list items.
-- `\vspace{3pt}` between top-level `\cventry` blocks in Professional Experience or Education - this gives breathing room between roles and renders consistently.
-
-### Section headings must match the CV's language (important)
-
-Section headings such as `\section{Core Competencies}`, `Professional Experience`, `Education`, `Languages`, `Publications`, `Honors and Awards`, `References` (and any others your template defines), plus the `Available upon request.` line under References, are all **literal English text baked into the template** - they do not translate themselves. Whenever the CV language (see `CV language` in the candidate profile) is not English, translate every one of these too, whatever they are, not just the body prose - a CV with a fully localized profile statement and bullets sitting under untouched English section headers reads as sloppy and inconsistent, and it's an easy thing to forget precisely because the prose translation is the obvious, visible part of the job. Worked example for Spanish: `Competencias Clave`, `Experiencia Profesional`, `Educaci\'on`, `Idiomas`, `Publicaciones`, `Distinciones y Premios`, `Referencias`, `Disponibles a solicitud.` The same rule applies for any other target language - check this explicitly during the verification pass.
+If Chromium is missing, `render_pdf.py` exits **2** and prints the install command. Install
+it — there is deliberately no second renderer, because a fallback engine would paginate
+differently and the difference would be silent.
 
 ## Section-by-Section Tailoring
 
 ### Profile Statement / Elevator Pitch (Best Practice)
-This is the most important section to customize. It appears right after `\makecvtitle`.
+This is the most important section to customize. It is the `[PROFILE_STATEMENT]` block, immediately under the contact line.
 
 Write 5-7 lines that function as an "elevator pitch": a concise, compelling introduction explaining why you're qualified for *this specific role*. Focus on what the employer gains from hiring you.
 
@@ -156,11 +149,20 @@ Use the posting's own core term in the matching bullet's bold label when it trut
 
 State completion inside the entry itself:
 
-```latex
-\item{\cventry{2025--2026}{[Degree], [Field]}{[Institution]}{[Location]}{}{\vspace{1pt}
-In progress, expected [Month Year]. [Relevant topics]
-}}
+```html
+<div class="entry">
+  <div class="entry-head">
+    <span class="role">Mastère 2 — Expert en Développement Full Stack</span>
+    <span class="dates">2024 - 2026</span>
+  </div>
+  <div class="org">Ynov Campus, Bordeaux — diplôme attendu septembre 2026</div>
+</div>
 ```
+
+For this profile specifically: the **Mastère 2 is not yet awarded**. Write
+"diplôme attendu septembre 2026", never "diplômé", until `01-candidate-profile.md`'s
+dated-facts section says otherwise. The **BUT Informatique is obtained** and needs no such
+qualifier.
 
 Any consistent form works: `In progress, expected <Month Year>.` / `Expected completion <Month Year>.` / a date field of `2025–present`.
 
@@ -211,56 +213,39 @@ Wherever the CV names a verifiable artifact - a public project, a hackathon entr
 - End with: "More references are available upon request."
 - **Do not attach reference letters** - employers typically contact references directly
 
-### LaTeX Special Characters (important)
+### HTML special characters (important)
 
-Postings and profile data arrive as plain text; the CV is LaTeX. Escape these wherever they land in body text - company names, achievement bullets, skill lists:
+Far fewer traps than LaTeX, but three still matter:
 
-| Character | Write | Typical trigger |
-|---|---|---|
-| `&` | `\&` | company names: Bang \& Olufsen, Brüel \& Kjær, H\&M |
-| `%` | `\%` | quantified achievements: "cut latency by 40\%" |
-| `$` | `\$` | salary and cost figures |
-| `#` | `\#` | "ranked \#1", C\# |
-| `_` | `\_` | file names, code identifiers |
-| `~` | `\textasciitilde{}` | URLs, "approx. 5 years" tildes |
-| `^` | `\textasciicircum{}` | version strings, math |
+- **`&` must be written `&amp;`** in text content. A bare `&` followed by a word and a
+  semicolon can be parsed as an entity and silently mangle the text — `R&D; team` is the
+  classic case. Employer names like `Bouygues & Cie` need escaping.
+- **`<` and `>` must be `&lt;` / `&gt;`.** A bullet containing `latency < 200ms` written
+  raw opens a tag: the rest of the line disappears from the render with no error at all.
+  This is the HTML equivalent of LaTeX's silent `%` truncation — same failure shape, same
+  place (quantified achievement bullets), so check every comparison operator.
+- **Accented characters need no escaping** — the file is UTF-8 and declares
+  `<meta charset="utf-8">`. Write `Développeur`, not `D&eacute;veloppeur`; entities survive
+  the render but muddy the extracted text layer an ATS reads.
 
-Two failure modes deserve special care:
+Unlike LaTeX, an unbalanced tag does **not** fail the build: Chromium repairs the DOM and
+renders something. **The render succeeding is not evidence the markup is right** — this is
+exactly why reading the screenshot and the extracted text is mandatory rather than optional.
 
-- **`%` fails silently.** An unescaped `%` starts a LaTeX comment: the compile succeeds with zero errors, and everything after the `%` on that line vanishes from the PDF. `Cut inference latency by 40% and saved DKK 2M annually` renders as "Cut inference latency by 40" - the bullet keeps its impressive-looking fragment and loses the actual result. Quantified achievement bullets are exactly where the guidance steers you ("use numbers where possible"), so check every `%` in every bullet before compiling.
-- **`&` fails loudly** inside `\cventry` (alignment-tab errors, `Missing } inserted`). The compile loop catches it, but escape employer names up front rather than debugging the compile.
+### Fixing page-break problems
 
-Related trap: a bullet whose text begins with a literal `[` must be braced - `\item {[text]}` - or LaTeX parses the bracketed text as `\item`'s optional label and renders it clipped off the left page edge with a clean compile. The example CV's placeholder bullets are braced for exactly this reason.
+The template already carries the two rules that matter, so a break problem usually means
+the CSS was edited rather than that a fix is missing:
 
-## Compile-and-Inspect Loop (MANDATORY)
+- **`break-inside: avoid` on `.entry`** keeps a job title with its bullets — the HTML
+  equivalent of LaTeX's `\needspace{5\baselineskip}`. If a title orphans from its bullets,
+  check that the content is genuinely inside a `.entry` div.
+- **`break-after: avoid` on `h2`** stops a section heading being stranded at the foot of a
+  page.
 
-After writing the CV and before presenting to the user, always compile and visually inspect the PDF. Iterate until the layout is clean. Workflow:
-
-1. Run `lualatex -interaction=nonstopmode main_<company>_<role>.tex`
-2. Check the output page count: must be exactly 2
-3. Read the PDF via the Read tool and visually inspect both pages
-4. Check for **orphaned entries**: a `\cventry` title line must never sit alone at the bottom of page 1 with its bullets on page 2
-
-### Fixing common page-break problems
-
-**Problem: entry title on page 1, bullets orphaned to page 2**
-Add `\needspace{5\baselineskip}` immediately before the problematic `\cventry`:
-```latex
-\needspace{5\baselineskip}
-\item{\cventry{YEAR--YEAR}{Role Title}{Organization}{Location}{}{...}}
-```
-Include `\usepackage{needspace}` in the preamble.
-
-**Caveat - use `\needspace` before entries, never before `\section` headings.** A section-level `\needspace` pushes the entire section (heading plus content) to the next page whenever the request does not fit, stranding empty space above and typically *adding* a page instead of saving one. Apply it only to the individual `\cventry` that actually orphans, and only after a compile shows the orphan.
-
-**Problem: one trailing section spills to page 3 (e.g., References alone on page 3)**
-Add `\enlargethispage{2-3\baselineskip}` before a late section (e.g., before `\section{Honors and Awards}`) to stretch page 2 by a few lines. This is the standard LaTeX rescue for near-miss overflows.
-
-**Problem: 3 pages with significant content on page 3**
-Cut content — do not compress geometry or `\vspace`. See "Relevance-weighted cutting" below for the rule.
-
-**Problem: content finishes early on page 2 (feels thin)**
-Restore the highest-relevance item that was previously cut — a CV that ends mid-page 2 looks incomplete.
+For a near-miss overflow, use the density knobs from the manifest rather than adding
+one-off spacing hacks. `tools/render_pdf.py` gives an exact page count, so tune against a
+measurement.
 
 ## ATS Parseability
 
@@ -275,7 +260,7 @@ Extraction tries **pypdf** first (`pip install pypdf`, BSD license), then Popple
 What to check in the extraction:
 
 - **Contact details as literal text.** The stock template's fontawesome contact icons extract as glyph names (`MOBILE-ALT`, `Envelope`) - harmless noise, because the actual address and number are printed beside them. The failure mode is a contact detail carried *only* by an icon or a hyperlink (like the `LinkedIn` link text, whose URL is not in the text layer): invisible to an ATS. The email address must always appear as printed text.
-- **No garbled output.** `(cid:NNN)` markers or `�` characters mean a font is embedded without a Unicode mapping - an ATS sees the same garbage. This shows up with unusual fonts in custom templates, not with the stock moderncv setup under lualatex.
+- **No garbled output.** `(cid:NNN)` markers or `�` characters mean a font is embedded without a Unicode mapping - an ATS sees the same garbage. This shows up with unusual embedded fonts; the `html-monocolonne` template uses a system font stack, which extracts cleanly.
 - **Reading order.** The stock banking style is single-column, so extraction order matches visual order. Custom templates (via `/add-template`) with sidebars or multi-column layouts can interleave unrelated lines; if extraction order is scrambled, the user is trading ATS compatibility for looks and should be told.
 - **Keyword coverage.** Match the posting's required/preferred terms against the extracted text, in the posting's language. Prefer the posting's exact term over a synonym when it is truthfully applicable - ATS matching is often literal. Never add a keyword the profile does not support.
 
@@ -285,19 +270,21 @@ This one is worth knowing about because it fails **silently**. A CV that passes 
 
 Two independent causes, both easy to avoid:
 
-1. **`--` in a `\cventry` date renders as an en-dash (U+2013), not a hyphen.** LaTeX ligatures `--` (two ASCII hyphens, U+002D) into a single en-dash glyph, so `2016--2024` reaches the PDF text layer as `2016<U+2013>2024`. Many parsers split date ranges only on an ASCII hyphen and see no range at all. Write the date argument with a **single hyphen**:
+1. **Use an ASCII hyphen (`-`, U+002D) in every `.dates` value — never an en-dash (`–`, U+2013).** Many parsers split date ranges only on an ASCII hyphen and see no range at all in `2016–2024`. HTML does not ligature anything, so unlike LaTeX this cannot happen by accident — but it happens easily by **copy-paste**, since word processors and web pages are full of real en-dashes, and the two are visually near-identical.
 
-   ```latex
-   \item{\cventry{2016-2024}{Role Title}{Organization}{Location}{}{...}}   % parses
-   \item{\cventry{2016--2024}{Role Title}{Organization}{Location}{}{...}}  % en-dash, may not
+   ```html
+   <span class="dates">2016 - 2024</span>   <!-- parses -->
+   <span class="dates">2016 – 2024</span>   <!-- en-dash, may not -->
    ```
 
-   This applies to the **date argument only**. Keep `--` everywhere it is typographically correct in prose, for example a numeric range like `EUR 600k--1M`.
+   This applies to the **`.dates` values only**. An en-dash stays correct in prose, for example a numeric range like `EUR 600k–1M`.
 
-2. **A bare single year gives the parser no end date.** A short contract, mandate or internship written as `\cventry{2016}` imports as a start date with nothing to close it. Use an explicit range, with months where the role ran under a year:
+   Grep for it before shipping: `grep -n '–' cv/main_<company>_<role>.html`
 
-   ```latex
-   \item{\cventry{Mar 2016 - Jul 2016}{Contract Role}{Client}{Location}{}{...}}
+2. **A bare single year gives the parser no end date.** A short contract, mandate or internship written as `<span class="dates">2016</span>` imports as a start date with nothing to close it. Use an explicit range, with months where the role ran under a year:
+
+   ```html
+   <span class="dates">Mar 2016 - Jul 2016</span>
    ```
 
    Where a genuine range exists, use it even when a single year would be factually accurate - a degree written `1995` is true but imports worse than `1992-1995`. Do not invent a start date you do not have; a lone graduation year is fine, just expect it to be typed in by hand.
@@ -320,7 +307,7 @@ The CV **must** fit on exactly 2 pages when compiled. Use these content limits a
 | Awards | 3 entries, single line each |
 | References | "Available upon request." (single line) |
 
-**If in doubt, cut rather than squeeze.** Reducing `\vspace` or geometry scale to force-fit content makes the CV look cramped.
+**If in doubt, cut rather than squeeze.** The density knobs absorb a few lines; pushing them past the floors documented in the manifest makes the CV look cramped, and a cramped CV reads worse than a shorter one.
 
 ## Relevance-weighted cutting (the right way to shrink a CV)
 
@@ -347,7 +334,7 @@ Cut the lowest-total-score line first, regardless of which section it sits in.
 
 - Do not mechanically cut from the bottom of a static section list without checking relevance. "Cut the oldest role first" is wrong if that role is literally about the skill the posting asks for.
 - Do not cut the one concrete example the cover letter leans on. Relevance is measured against the cover letter you wrote, not just the job posting — interviewers will have read both.
-- Do not cut to fit if the fit is borderline (2.02 pages). Prefer `\enlargethispage{2-3\baselineskip}` on a late section for near-misses; reserve content cuts for genuine overflow (content on page 3 that is more than a single trailing section).
+- Do not cut to fit if the fit is borderline. For a near-miss, use the density knobs in the manifest first — `tools/render_pdf.py` reports the exact overflow, so tune against a measurement rather than guessing. Reserve content cuts for genuine overflow.
 
 ## Recommended Section Order
 

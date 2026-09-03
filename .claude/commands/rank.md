@@ -37,8 +37,10 @@ State how many jobs will be ranked before proceeding.
 
 Dispatch parallel `general-purpose` agents via the **Agent tool**, ~5 jobs per agent (a single agent is fine for ≤5 jobs). Token-efficiency rules, consistent with `/apply`:
 
-- Pass each agent everything it needs **inline in the prompt** - the job list (title, company, URL) and a compact scoring rubric extracted from the files you read in Step 1: the strong/moderate/weak skill match areas, direct/adjacent experience domains, behavioral thrive/drain factors, career goals, deal-breakers, and the location constraints. Do **not** make agents re-read the profile files.
+- Pass each agent everything it needs **inline in the prompt** - the job list (title, company, URL) and a compact scoring rubric extracted from the files you read in Step 1: the strong/moderate/weak skill match areas, direct/adjacent experience domains, behavioral thrive/drain factors, career goals, deal-breakers, and the location constraints. Do **not** make agents re-read the profile files. **For a job whose `seen_jobs.json` entry carries `manual_description: true`, also pass its stored `descriptionExcerpt` inline** - the agent must not `WebFetch` that URL.
+- **When compacting the Language Gate for the rubric, keep the silence-is-PASS default explicit.** A run on 2026-09-04 dispatched 17 agents with a compacted rubric that dropped this nuance, and roughly a third of them read "the posting states no language requirement" as `language_gate: FAIL` instead of `PASS` - the opposite of `04-job-evaluation.md`'s own rule, and enough to wrongly veto a third of an otherwise-eligible shortlist if trusted. Different agents given the same underlying rule reached opposite answers, which is itself the signal to distrust any agent-returned `language_gate` rather than only the rubric wording: **recompute it yourself** after the fact from each agent's `strengths`/`gaps` text (or the fetched posting, if you still have it) rather than trusting the field verbatim, unless the rubric explicitly stated the default and you have reason to trust it held.
 - Agents fetch each posting URL with WebFetch and score **only from actually fetched content**. If a URL is dead, redirects to a listing page, or the posting has expired, the agent marks that job `expired` - it never scores from the title alone and never fabricates posting content.
+- **`manual_description: true` entries (currently APEC only) skip WebFetch entirely and score from the passed-in excerpt.** The offer URL is a page with no extractable text by design - not a broken link - so a fetch attempt there would return nothing useful and an agent following the rule above would misread that as `expired`, wrongly retiring a live job. Score from the excerpt with `status: "scored"` and set `partial_description: true` in the returned object; **never mark such a job `expired` on the grounds of an unfetchable page.**
 - **Before marking anything `expired`, the agent must exhaust the escalation order** in `.claude/skills/job-application-assistant/09-web-research.md`: a `WebFetch` 403 is a rejected *client*, not a missing page, and retrying with browser headers via curl recovers most corporate and bank domains. A stored URL ending in a `#fragment` points at a listing page rather than a posting, so the agent should search the employer's own careers site for the role by name before writing the job off. Include this instruction in every scoring agent's prompt. `expired` means "retrieval genuinely failed after retrying", not "the first fetch was unhelpful".
 - Scope is triage: posting text vs. rubric. **No company research, no salary lookup, no web searches** - that depth belongs to `/apply`.
 
@@ -48,6 +50,7 @@ Each agent returns a JSON array, one object per job:
 {
   "key": "<the job's key in seen_jobs.json>",
   "status": "scored" | "expired",
+  "partial_description": "true only when scored from a manual_description excerpt, omitted otherwise",
   "scores": { "technical": 0-100, "experience": 0-100, "behavioral": 0-100, "career": 0-100 },
   "location_verdict": "PASS" | "FAIL" | "FLAG",
   "language_gate": "PASS" | "FAIL" | "FLAG",
@@ -60,6 +63,8 @@ Each agent returns a JSON array, one object per job:
 ```
 
 `language_gate`/`language_note` come from `04-job-evaluation.md`'s Language Gate — distinct from `language` above, which just records what language the posting is written in.
+
+`partial_description: true` means the score is grounded in a 283-character excerpt, not the full posting - a real number, but a lower-confidence one. Step 3 must carry this through to the shortlist presentation and Step 4 must persist it on the `seen_jobs.json` entry, so the user is told **before applying**, not while reading a truncated CV draft grounded on a truncated posting.
 
 Scoring uses the dimension definitions from `04-job-evaluation.md` verbatim. The honesty rule applies to triage too: gaps are stated, never smoothed over, and a posting that is a poor fit gets a low score even if it looks prestigious.
 
@@ -92,6 +97,8 @@ Back in the main context, for each scored job:
    treated exactly like an absent one and reported once in the Step 5 summary with its
    portal.
 
+8. **`partial_description` marker:** a job scored from a `manual_description` excerpt (APEC, currently) carries a visible 📄 marker alongside the score, distinct from the location/language ⚠ - it signals lower-confidence data, not a vetoable defect. State plainly in Step 5 that the full posting has not been read and must be opened by hand before applying.
+
 Sort by overall score (descending), urgency as tiebreaker.
 
 ---
@@ -100,7 +107,7 @@ Sort by overall score (descending), urgency as tiebreaker.
 
 Update `job_scraper/seen_jobs.json` in place - these fields are additive to the scraper's schema:
 
-- Ranked jobs: set `"status": "ranked"` and add `"rank_score": <overall>`, `"rank_verdict": "<band>"`, `"rank_date": "YYYY-MM-DD"`, `"location_verdict": "PASS"/"FAIL"/"FLAG"` (never the bare `location` key - that is the scraper's place field, e.g. "Aarhus, Denmark", and overwriting it with a verdict destroys the commute-filter data; an entry ranked before this rename may carry a legacy PASS/FAIL/FLAG string in `location` - read that as the verdict when `location_verdict` is absent, and move it to `location_verdict` when re-writing the entry), `"language_gate": "PASS"/"FAIL"/"FLAG"`, `"language_note"` (omit or `null` when `language_gate` is `PASS`), `"deadline": "YYYY-MM-DD" | null` from the same Step 2 JSON (replace the stored value when the agent returned a different one - a fresh fetch is the freshest source; leave it alone when the agent returned `null`, absence is not a correction - a fetch that degraded to a listing page returns no deadline, and taking that as "the posting dropped its deadline" would erase a real date and, because rule 6 leaves an entry with no stored `deadline` alone, quietly make that job immortal to the sweep), plus `"strengths": [...]` and `"gaps": [...]` copied from the scoring agent's Step 2 JSON for that job. These veto fields are as important to persist as the score itself - without them, nothing later (a re-read of `seen_jobs.json`, a debugging session, the user asking "why was this excluded") can recover why a job did or didn't make the shortlist.
+- Ranked jobs: set `"status": "ranked"` and add `"rank_score": <overall>`, `"rank_verdict": "<band>"`, `"rank_date": "YYYY-MM-DD"`, `"location_verdict": "PASS"/"FAIL"/"FLAG"` (never the bare `location` key - that is the scraper's place field, e.g. "Aarhus, Denmark", and overwriting it with a verdict destroys the commute-filter data; an entry ranked before this rename may carry a legacy PASS/FAIL/FLAG string in `location` - read that as the verdict when `location_verdict` is absent, and move it to `location_verdict` when re-writing the entry), `"language_gate": "PASS"/"FAIL"/"FLAG"`, `"language_note"` (omit or `null` when `language_gate` is `PASS`), `"deadline": "YYYY-MM-DD" | null` from the same Step 2 JSON (replace the stored value when the agent returned a different one - a fresh fetch is the freshest source; leave it alone when the agent returned `null`, absence is not a correction - a fetch that degraded to a listing page returns no deadline, and taking that as "the posting dropped its deadline" would erase a real date and, because rule 6 leaves an entry with no stored `deadline` alone, quietly make that job immortal to the sweep), `"partial_description": true` when the scoring agent set it (omit otherwise - never write `false`), plus `"strengths": [...]` and `"gaps": [...]` copied from the scoring agent's Step 2 JSON for that job. These veto fields are as important to persist as the score itself - without them, nothing later (a re-read of `seen_jobs.json`, a debugging session, the user asking "why was this excluded") can recover why a job did or didn't make the shortlist.
 - Dead or past-deadline jobs: set `"status": "expired"`
 - Entries retired by Step 3's rule 6 sweep: set `"status": "expired"` for those too, and leave every other field on them untouched. The sweep reasons over entries this run never scored, so without this line its conclusion would live only in the report and the same expiry would be re-derived from the same stored date on every future run.
 
@@ -123,10 +130,11 @@ Swept <S> previously ranked entries (<E> newly expired, <C> closing soon).
 | # | Score | Verdict | Title | Company | Location | Deadline | | URL |
 |---|-------|---------|-------|---------|----------|----------|---|-----|
 | 1 | 78 | Strong Fit | ... | ... | ... | ... | 🔥 | [Link](...) |
+| 2 | 71 | Good Fit 📄 | ... | ... | ... | ... | | [Link](...) |
 
 ### Why these ranked highest
 **1. <Title> at <Company> (78)** - [2-3 strength bullets and the honest gap, from the agent's findings]
-[repeat for each shortlisted job]
+[repeat for each shortlisted job. A `partial_description` job adds one line: "📄 Partial description — description à récupérer manuellement: scored from a 283-character excerpt, not the full posting — open <URL> before drafting an application."]
 
 ### Closing soon
 | Deadline | Title | Company | URL |

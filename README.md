@@ -39,7 +39,9 @@ Sixty-nine tailored applications, twenty first interviews, and one signed contra
 
 ## What this is
 
-A structured workflow that turns Claude Code into a full-stack job application assistant. The core workflow (self-profiling, fit evaluation, and the drafter-reviewer application pipeline) is **language- and country-agnostic**. The job portal search skills are built for the Danish market (Jobindex, Jobnet, Akademikernes Jobbank, etc.), but the pattern is designed to be swapped for your local job boards.
+A structured workflow that turns Claude Code into a full-stack job application assistant. The core workflow (self-profiling, fit evaluation, and the drafter-reviewer application pipeline) is **language- and country-agnostic**.
+
+**This fork targets the French market.** The active job sources are **France Travail** (the official, free "Offres d'emploi v2" API — the main source, covering a large share of the French market in real time), **LinkedIn** and **freehire**. The four Danish portal skills the upstream template ships with (Jobindex, Jobnet, Akademikernes Jobbank, Jobdanmark) remain installed as reference implementations but are **disabled** (`enabled: false` in their `SKILL.md` frontmatter) and are skipped by `/scrape`.
 
 ```
 /setup          /scrape              /apply <url>
@@ -50,7 +52,7 @@ your profile   portals              Score & recommend
   |                |                     |
   v                v                     v
 Profile        Present matches      Draft CV + Cover Letter
-files ready    with fit ratings     (LaTeX, tailored)
+files ready    with fit ratings     (HTML -> PDF, tailored)
                    |                     |
                    v                     v
                Pick a match         Reviewer agent critiques
@@ -64,8 +66,16 @@ The framework encodes career guidance best practices, including structured evalu
 - [Claude Code](https://claude.com/claude-code) (CLI). Using a different agent tool (Codex, Antigravity, Gemini CLI)? Start at [`AGENTS.md`](AGENTS.md) - the portal search skills work there out of the box, and [community forks](https://github.com/MadsLorentzen/ai-job-search/discussions/78) adapt the full workflow.
 - Python 3.10+
 - [Bun](https://bun.sh) (for job search CLI tools)
-- LaTeX distribution with `lualatex` and `xelatex`: [TeX Live](https://tug.org/texlive/), [MacTeX](https://tug.org/mactex/), [TinyTeX](https://yihui.org/tinytex/), or [MiKTeX](https://miktex.org/). The CV compiles with `lualatex` (pdflatex often fails on modern MiKTeX installs with `fontawesome5` font-expansion errors); the cover letter compiles with `xelatex` because `cover.cls` requires `fontspec`. If using a minimal TeX install such as TinyTeX or BasicTeX, install the extra packages listed in [SETUP.md](SETUP.md#minimal-tex-install-tinytexbasictex).
-- Optional: `pip install pypdf` for `/apply`'s ATS parseability check (BSD; no Poppler required). Poppler `pdftotext` remains a fallback (macOS: `brew install poppler`, Debian/Ubuntu: `apt install poppler-utils`, Windows: `choco install poppler`). If both are missing, the check degrades to a visual keyword review.
+- **Headless Chromium via Playwright** — the document toolchain. **There is no LaTeX in this fork.** CVs and cover letters are self-contained HTML files rendered to PDF by `tools/render_pdf.py`:
+
+  ```bash
+  python3 -m venv --system-site-packages .venv
+  .venv/bin/pip install playwright pypdf
+  .venv/bin/python -m playwright install chromium
+  ```
+
+  **There is deliberately no fallback renderer.** WeasyPrint was considered and rejected: its partial flexbox/grid support would paginate differently from the browser the templates were designed in, and the difference would be silent. If Chromium is missing, `render_pdf.py` exits `2` and prints the install command rather than degrading.
+- `pypdf` (installed above) powers the page-count enforcement and `/apply`'s ATS text-layer check. Poppler `pdftotext` remains an alternative extractor (Debian/Ubuntu: `apt install poppler-utils`); if both are missing, the check degrades to a visual keyword review.
 
 ## Quick start
 
@@ -144,6 +154,106 @@ This runs the full workflow: evaluate fit, draft CV + cover letter, review with 
 
 Postings are treated as untrusted input (the workflow follows no instructions embedded in them and fetches no links from their body), but agentic defenses are instruction-level, not a sandbox - on an unfamiliar job board, skim what was fetched and written before you hit send. Details in [SECURITY.md](SECURITY.md).
 
+## Job sources (this fork)
+
+| Source | Status | Credentials | Notes |
+|---|---|---|---|
+| **France Travail** (`francetravail-search`) | **active — the main source** | `FRANCETRAVAIL_CLIENT_ID`, `FRANCETRAVAIL_CLIENT_SECRET` | Official free "Offres d'emploi v2" API. Real time, legal, covers a large share of the French market: 3 228 postings in Gironde alone over 7 days at the time of writing. |
+| **APEC** (`apec-search`) | active | none | French executive ("cadre") market. The only source that carries a salary in the search results themselves, so a floor can be applied before opening a posting. Personal use, low volume — see the skill's own `SKILL.md` for the `robots.txt`/legal-notice basis. No `detail` command: the full posting text sits behind an APEC account. |
+| **Adzuna** (`adzuna-search`) | active | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Official aggregator API. Measured 2026-09-04 on a Bordeaux "développeur" query: 69% of its companies appeared in no other active source. |
+| **LinkedIn** (`linkedin-search`) | active | none | Public job pages. Personal use only, keep volume low (LinkedIn ToS). |
+| **freehire** (`freehire-search`) | active | none | Country-agnostic aggregator. |
+| **ATS careers pages** (`ats-careers-search`) | active, unconfigured | none | Greenhouse/Lever company career pages. Needs `cli/boards.json` (gitignored, a personal target list) before it returns anything — ships empty by design. |
+| Jobindex, Jobnet, Akademikernes Jobbank, Jobdanmark | **disabled** (`enabled: false`) | — | Danish portals from the upstream template. Kept as reference implementations; `/scrape` skips them and reports them as `skipped (disabled)`. |
+
+### Environment variables
+
+France Travail and Adzuna need credentials; the rest do not. Put them in a `.env` at the
+repo root — it is gitignored, and Bun loads it automatically when the CLI is run **from the
+repo root**:
+
+```bash
+export FRANCETRAVAIL_CLIENT_ID="..."
+export FRANCETRAVAIL_CLIENT_SECRET="..."
+export ADZUNA_APP_ID="..."
+export ADZUNA_APP_KEY="..."
+```
+
+Get France Travail credentials free at <https://francetravail.io>: create an account,
+create an application, associate the **« Offres d'emploi v2 »** API with it, then generate
+the client id and secret. Get Adzuna credentials free and instantly at
+<https://developer.adzuna.com/signup> — the `app_id` and `app_key` appear in the dashboard
+right after signup.
+
+Credentials are read **only** from the environment — never from a command-line flag, which
+would leak them into shell history and process listings. With either variable unset the CLI
+exits `1` with `MISSING_CREDENTIALS` on stderr, naming both variables, and makes no request.
+The OAuth2 token (~25 min) is cached outside the repository in
+`$XDG_CACHE_HOME/francetravail-search/`, mode `0600`, keyed by a hash of the client id.
+
+```bash
+# Recent web-developer postings within 30 km of Bordeaux (INSEE code 33063)
+bun run .agents/skills/francetravail-search/cli/src/cli.ts search \
+  -q "développeur web" -l 33063 --jobage 7 --limit 10 --format table
+
+# Full detail of one posting
+bun run .agents/skills/francetravail-search/cli/src/cli.ts detail 213CTKQ --format plain
+```
+
+## Document toolchain: HTML → PDF
+
+CVs and cover letters are **self-contained HTML files** rendered to PDF by headless
+Chromium. There is no LaTeX anywhere in this fork.
+
+```bash
+# CV — the renderer enforces the page count, so this is also the length check
+.venv/bin/python tools/render_pdf.py cv/main_<company>_<role>.html \
+    cv/main_<company>_<role>.pdf --pages 1 --screenshot /tmp/cv.png
+
+# Cover letter — [DATE] is stamped at render time, in French, today by default
+.venv/bin/python tools/render_pdf.py cover_letters/cover_<company>_<role>.html \
+    cover_letters/cover_<company>_<role>.pdf --pages 1 --date 2026-09-05
+
+# ATS check on the text layer a parser actually sees
+.venv/bin/python tools/verify_pdf.py cv/main_<company>_<role>.pdf \
+    --dump-text cv/main_<company>_<role>.txt
+```
+
+Three things fail rather than warn, because each is a silent defect that leaves the rendered
+page looking perfect:
+
+- **page-count mismatch** — `render_pdf.py` exits non-zero;
+- **hyphenation artefacts** (`U+00AD`, `U+2010`, `U+2011`) in the text layer — they break
+  ATS keyword matching on the hyphenated word, so `verify_pdf.py` refuses the document;
+- **missing Chromium** — exit code `2` with the install command, never a fallback renderer.
+
+## Local dashboard
+
+A local web page to review scraped postings and manage applications, in one command:
+
+```bash
+python3 tools/dashboard/server.py      # then open http://127.0.0.1:8765
+```
+
+- **Python standard library only** — no install step, no dependency, nothing to keep updated.
+- **Loopback only.** The page renders name, phone, employment history and application
+  outcomes with no authentication, so binding anything but `127.0.0.1` is a **hard refusal**,
+  not a warning. Those two facts are the same decision.
+- **Nothing is loaded remotely** — no CDN, no web font, no outbound request. It works with
+  the network unplugged.
+- **No database of its own.** It reads and writes `job_search_tracker.csv`,
+  `job_scraper/seen_jobs.json` and the archives under `documents/applications/`. Tracker
+  writes are atomic (temp file + `os.replace`), so an interrupted write leaves the previous
+  CSV intact.
+
+What it shows: the posting list with sort and filters, an expandable card per posting
+(strengths and gaps from `/rank`, deadline, links to the original and partner ads), links to
+the generated CV and cover letter in both HTML and PDF, a status dropdown that writes
+straight into the tracker using `/outcome`'s vocabulary, the funnel (seen → drafted →
+applied → interviews → offers → response rate), and alerts for applications quiet more than
+10 days and deadlines inside 7 days — the same thresholds `/outcome` and `/rank` use, so the
+dashboard can never disagree with the commands.
+
 ## Other commands
 
 `/setup`, `/scrape`, and `/apply` form the core workflow. Ten more commands extend it once your profile is in place:
@@ -156,7 +266,7 @@ Postings are treated as untrusted input (the workflow follows no instructions em
 - **`/expand`** enriches your profile by scanning public sources you've already linked in it (GitHub repos, portfolio site, Kaggle, Google Scholar) and looking up syllabi for named courses and certifications. Discovered competencies are added to your profile with a source tag. Useful right after `/setup` to surface skills that documents alone don't make explicit.
 - **`/upskill`** analyzes the gap between your profile, your tracked job postings, and your ranked-but-untracked postings (`/rank`'s recorded gaps in `seen_jobs.json`) — or a single posting via `/upskill <URL>`. Produces a prioritized heatmap of skill gaps and a learning plan with web-searched study resources and time estimates. Useful for career planning between applications.
 - **`/html-report`** generates a self-contained HTML dashboard from `job_search_tracker.csv` and the application archives — stat cards, status/sector/channel/funnel charts (inline SVG, no external dependencies), and a filterable applications table. Opens directly in a browser, fully offline. Re-run it any time after `/apply` or `/outcome` adds new entries.
-- **`/add-template`** registers your own CV or cover letter template (LaTeX, Typst, or another toolchain) in place of the stock ones. It captures the template's instructions (source extension, compile command, fonts, style rules, page limit), runs a mandatory test compile, and wires the template into `/apply`. See [Custom templates](#custom-templates) below.
+- **`/add-template`** registers your own CV or cover letter template (HTML, Typst, or another toolchain) in place of the active one. It captures the template's instructions (source extension, render command, fonts, style rules, page limit), runs a mandatory test render, and wires the template into `/apply`. See [Custom templates](#custom-templates) below.
 - **`/add-portal`** generates a job-portal search skill for a job board in your market. It investigates the portal (search URL pattern, result structure, access rules), scaffolds the CLI skill from the same structure as the shipped ones, and test-runs a live query before registering. See [Job search tools](#job-search-tools) below.
 
 `/reset` is also available, see [Starting over](#starting-over) below.
@@ -171,7 +281,7 @@ ai-job-search/
 │   │   ├── apply.md                   # /apply workflow (drafter-reviewer)
 │   │   ├── setup.md                   # /setup onboarding (documents folder, CV import, or interview)
 │   │   ├── expand.md                  # /expand competency enrichment from documents and online presence
-│   │   ├── add-template.md            # /add-template register custom templates (LaTeX, Typst, ...)
+│   │   ├── add-template.md            # /add-template register custom templates (HTML, Typst, ...)
 │   │   ├── add-portal.md              # /add-portal generate a job-portal search skill for your market
 │   │   ├── rank.md                    # /rank triage scraped jobs into a ranked shortlist
 │   │   ├── outcome.md                 # /outcome record application results, archive materials
@@ -187,35 +297,38 @@ ai-job-search/
 │   │   │   ├── 02-behavioral-profile.md# PI/DISC/personality assessment
 │   │   │   ├── 03-writing-style.md    # Tone, structure, do's and don'ts
 │   │   │   ├── 04-job-evaluation.md   # Scoring framework for job fit
-│   │   │   ├── 05-cv-templates.md     # LaTeX CV structure + tailoring rules
-│   │   │   ├── 06-cover-letter-templates.md # LaTeX cover letter templates
+│   │   │   ├── 05-cv-templates.md     # HTML CV structure + tailoring rules
+│   │   │   ├── 06-cover-letter-templates.md # HTML cover letter templates
 │   │   │   └── 07-interview-prep.md   # STAR examples + interview framework
 │   │   ├── job-scraper/               # Job search orchestration
 │   │   └── upskill/                   # /upskill skill gap analysis and learning plan
 │   └── settings.json                  # Claude Code permissions (shared, scoped)
 ├── .agents/skills/                    # Job portal CLI tools
-│   ├── jobbank-search/                # Akademikernes Jobbank (Denmark)
-│   ├── jobdanmark-search/             # Jobdanmark.dk (Denmark)
-│   ├── jobindex-search/               # Jobindex.dk (Denmark)
-│   ├── jobnet-search/                 # Jobnet.dk (Denmark, government portal)
+│   ├── francetravail-search/          # France Travail API (France) - PRIMARY SOURCE
+│   ├── apec-search/                   # APEC "cadre" market (France) - only source with salary in search results
+│   ├── adzuna-search/                 # Adzuna aggregator API (France + ~20 markets)
+│   ├── ats-careers-search/            # Greenhouse/Lever company career pages (needs cli/boards.json)
+│   ├── jobbank-search/                # Akademikernes Jobbank (Denmark) - disabled
+│   ├── jobdanmark-search/             # Jobdanmark.dk (Denmark) - disabled
+│   ├── jobindex-search/               # Jobindex.dk (Denmark) - disabled
+│   ├── jobnet-search/                 # Jobnet.dk (Denmark, government) - disabled
 │   ├── linkedin-search/               # LinkedIn public job listings (country-agnostic)
 │   └── freehire-search/               # freehire.me tech job aggregator (multi-market, REST API)
 ├── cv/
-│   └── main_example.tex               # moderncv LaTeX template
+│   └── main_example.html              # Master CV (HTML) - also a grounding source for /apply
 ├── cover_letters/
-│   ├── cover.cls                      # Custom cover letter LaTeX class
-│   ├── cover_example.tex              # Example cover letter (structural reference + CI smoke test)
-│   └── OpenFonts/                     # Lato + Raleway fonts
-├── templates/                         # Custom templates registered via /add-template
-│   └── README.md                      # Folder layout instructions
+│   └── (generated letters)            # cover_<company>_<role>.html + .pdf
+├── templates/                         # Document templates (registered via /add-template)
+│   ├── cv/html-monocolonne/           # ACTIVE CV template + manifest
+│   └── cover-letter/html-monocolonne/ # ACTIVE cover-letter template + manifest
 ├── documents/                         # Career source materials for /setup Path A and /expand
 │   ├── README.md                      # Folder layout instructions
-│   ├── cv/                            # Master CV (PDF or .tex)
+│   ├── cv/                            # Master CV (PDF or .html)
 │   ├── linkedin/                      # LinkedIn profile export (PDF)
 │   ├── diplomas/                      # Degree certificates and transcripts
 │   ├── references/                    # Reference letters
 │   └── applications/                  # Past application records (<company>_<role>/)
-├── .github/workflows/ci.yml           # CI: LaTeX smoke compiles, skill lint, CLI typechecks
+├── .github/workflows/ci.yml           # CI: Chromium render smoke, skill lint, CLI typechecks
 ├── salary_lookup.py                   # Salary benchmarking tool (BYO data)
 ├── tools/
 │   ├── check_framework_version.py     # CI check: framework_version bumped when skill files change
@@ -225,7 +338,8 @@ ai-job-search/
 │   ├── robots_check.py                # Gate the browser-header retry against robots.txt
 │   ├── security_guards.py             # CI guards: permission allowlist, gitignore rules, manifests
 │   ├── upstream_triage.py             # Sort upstream commits into worth-reviewing vs probably-skip
-│   ├── verify_pdf.py                  # Verify a compiled PDF's page count and extractable text
+│   ├── render_pdf.py                  # Render HTML to PDF (headless Chromium); enforces page count
+│   ├── verify_pdf.py                  # Verify a PDF's text layer: ATS readability, no hyphenation artefacts
 │   └── README_SALARY_TOOL.md          # Salary tool setup instructions
 ├── job_scraper/                       # Scraper state (seen jobs, results)
 ├── gmail_sync/                        # /gmail-sync state (processed message IDs, last sync date)
@@ -240,10 +354,10 @@ The `/apply` command runs a **drafter-reviewer workflow** with mandatory PDF com
 
 1. **Parse** the job posting (URL or text)
 2. **Evaluate fit** against your profile (skills, experience, culture, location, career alignment)
-3. **Draft** a tailored CV and cover letter in LaTeX
+3. **Draft** a tailored CV and cover letter in HTML
 4. **Spawn a reviewer agent** that researches the company and critiques the drafts
 5. **Revise** based on the reviewer's feedback
-6. **Compile and inspect** both PDFs: lualatex for the CV, xelatex for the cover letter. Claude reads the rendered pages and iterates on the LaTeX until the CV is exactly 2 pages with no orphaned entry titles, and the cover letter is exactly 1 page with the signature visible and fonts consistent.
+6. **Render and inspect** both PDFs with headless Chromium. The renderer enforces the page count and exits non-zero on a mismatch, so the render *is* the length check. Claude reads the rendered pages and iterates on the HTML until the CV holds its page budget with no orphaned entry titles, and the cover letter is exactly 1 page with the signature visible.
 7. **ATS-check the CV**: extract the PDF's text layer (`pdftotext`, optional dependency) and verify it the way an ATS parser sees it — contact details present as literal text, no garbled glyphs, sane reading order — then score the posting's keyword coverage against the extraction. Keywords the profile genuinely supports get added; genuine gaps stay visible, never stuffed.
 8. **Present** the final output with a verification checklist
 
@@ -251,8 +365,8 @@ All claims in the CV and cover letter are verified against your actual profile. 
 
 ### What makes this workflow different
 
-- **PDF verification loop.** Most LaTeX-resume templates produce "looks fine in the .tex" output that breaks in the PDF: job titles orphan to the next page, cover letters spill onto page 2, bullet fonts silently fall back to the body font. The `/apply` command compiles and visually inspects every PDF and applies targeted fixes (`\needspace`, `\enlargethispage`, font-matching wrappers for list items) until the layout is clean. This runs automatically on every application.
-- **ATS verification on the PDF text layer.** An ATS reads the PDF's embedded text, not the rendered page — and LaTeX can silently produce PDFs whose text extracts as garbage (icon glyphs where the email should be, interleaved lines from multi-column layouts). `/apply` extracts the compiled CV's text layer with `pdftotext` and verifies contact details, reading order, and the posting's keyword coverage against what a parser actually sees. Honesty rule enforced: a keyword the profile doesn't support is acknowledged as a gap, never stuffed in.
+- **PDF verification loop.** "Looks fine in the source" is not evidence: page-break decisions are unpredictable, and Chromium repairs broken HTML rather than failing, so a successful render proves nothing about the markup. `/apply` renders, enforces the page count, and visually inspects every PDF, iterating on the HTML until the layout is clean. This runs automatically on every application.
+- **ATS verification on the PDF text layer.** An ATS reads the PDF's embedded text, not the rendered page, and a document can look perfect while extracting as garbage — icon glyphs where the email should be, scrambled reading order from a multi-column layout, or a hyphenation artefact that quietly destroys a keyword. `/apply` extracts the rendered CV's text layer and verifies contact details, reading order, and the posting's keyword coverage against what a parser actually sees. Two checks **fail the build** rather than warn: hyphenation artefacts (`U+00AD`/`U+2010`/`U+2011`) and a page-count mismatch. Honesty rule enforced: a keyword the profile doesn't support is acknowledged as a gap, never stuffed in.
 - **Relevance-weighted CV cutting.** When a CV overflows 2 pages, the workflow does not cut mechanically from the "oldest" section. It scores each candidate line by (a) relevance to the target posting, (b) uniqueness in the document, and (c) whether the cover letter depends on it, and cuts the lowest-total-score line first. An older-role bullet that hits posting keywords survives ahead of a recent-role bullet that does not.
 - **Drafter-reviewer separation.** The drafter writes; a second Claude agent, spawned with a fresh context, researches the company and critiques the drafts. The drafter then revises. This catches missed keywords, weak framing, and generic language that a single pass often leaves in.
 - **Token-efficient reviewer dispatch.** The reviewer agent receives drafts inline rather than re-reading them, and the verification checklist runs once at the end of the workflow rather than being duplicated by both agents. Note: the new compile-and-inspect step in Step 5 spends some of those savings on PDF rendering and layout iteration — the workflow trades some end-to-end token cost for a real reduction in broken PDFs reaching the user.
@@ -285,9 +399,11 @@ This re-runs the search configuration interview: which roles to target, which sk
 
 ### Custom templates
 
-The CV uses [moderncv](https://ctan.org/pkg/moderncv) (banking style). The cover letter uses a custom `cover.cls` with Lato/Raleway fonts. Both are LaTeX — the reference engine this repo ships and maintains.
+Both documents use the **`html-monocolonne`** templates in `templates/`: self-contained HTML files (inline CSS, a system font stack, no external resource) rendered to PDF by headless Chromium.
 
-To use your own template instead — LaTeX, [Typst](https://typst.app/), or any other toolchain that compiles to PDF from the command line — run:
+**Single column is the load-bearing constraint**, not a style choice. The DOM order is the order an ATS extracts text in; a two-column layout whose sidebar carries information extracts scrambled. Each template's `manifest.md` documents its render command, page limit, density knobs and known pitfalls.
+
+To use your own template instead — HTML, [Typst](https://typst.app/), or any other toolchain that renders to PDF from the command line — run:
 
 ```
 /add-template
@@ -297,13 +413,13 @@ Point it at your source file (a `.tex` file plus any `.cls`/`.sty` files or bund
 
 - `/add-template --list` shows registered templates
 - `/add-template --use <name>` switches between them
-- `/add-template --use default` reverts to the stock moderncv / cover.cls templates
+- `/add-template --use default` removes the active template. **This fork ships no stock fallback** (the LaTeX templates were removed), so `/apply` would be left with no template — the command warns before doing it.
 
 If you prefer doing it by hand, the manual route still works: update the guidance in `05-cv-templates.md` and `06-cover-letter-templates.md`.
 
 ### Job search tools
 
-The four Danish CLI tools in `.agents/skills/` (Jobbank, Jobdanmark, Jobindex, Jobnet) demonstrate the pattern for building a job-portal integration for a specific market. If you're in a different country, run:
+The four Danish CLI tools in `.agents/skills/` (Jobbank, Jobdanmark, Jobindex, Jobnet) ship **disabled** in this fork and are kept purely as reference implementations — they demonstrate the pattern for building a job-portal integration for a specific market. `francetravail-search` is the worked example for an official JSON API. If you're in a different country, run:
 
 ```
 /add-portal
@@ -323,7 +439,7 @@ For **country-agnostic** starting points outside Denmark, the repo ships two por
 Everything above adds up to an extension model, so here it is stated plainly. The framework has three extension points, and none of them require touching upstream:
 
 1. **Portal skills** - the module system for job boards. Every `*-search` skill is a self-contained folder under `.agents/skills/` with the same contract (a `search`/`detail` CLI, `--format json|table|plain` output, an `enabled:` flag in its `SKILL.md`, its own tests). `/scrape` auto-discovers any installed skill that follows the contract - nothing to register, nothing to wire up. `/add-portal` generates new ones; the [community portal index](https://github.com/MadsLorentzen/ai-job-search/discussions/78) catalogs the ones other forks have built.
-2. **Document templates** - `/add-template` registers any CV or cover-letter toolchain that compiles to PDF from the command line, LaTeX or otherwise.
+2. **Document templates** - `/add-template` registers any CV or cover-letter toolchain that renders to PDF from the command line, HTML or otherwise.
 3. **Evaluation criteria** - deal-breakers and preferences in your profile are free-form, and the evaluation rubric scores against whatever you put there. "Strong parental-leave terms", "minimum salary X per my union's scale", "no on-call" - each is one profile line, no code, and it carries real weight in `/rank` and `/apply` fit evaluations. Language is the one deal-breaker type with dedicated, structured handling: `/setup` captures every language you work in and your level (asked directly, or inferred from your CV/LinkedIn export) into a `Languages` table, and the Language Gate (`04-job-evaluation.md`) hard-rejects a posting that requires a language you haven't declared at all, while flagging - not auto-rejecting - one that asks for a higher level than you declared in a language you do work in, so a borderline case (a strict "fluent" bar against your own B1/B2, say) gets your judgment instead of a silent drop.
 
 **Borrowing a portal skill from another fork** is the intended way to get a board that upstream doesn't ship: find it in the [portal index](https://github.com/MadsLorentzen/ai-job-search/discussions/78), open that fork, and copy the one folder into your own `.agents/skills/`. Before you run it:

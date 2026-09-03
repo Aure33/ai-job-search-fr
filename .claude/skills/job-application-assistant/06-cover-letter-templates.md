@@ -4,124 +4,116 @@ framework_version: 1.0.2
 
 # Cover Letter Templates and Tailoring Guide
 
-## Template: Custom cover.cls (XeLaTeX)
+<!-- BEGIN ACTIVE-TEMPLATE (managed by /add-template - do not edit by hand) -->
+> ## Active cover-letter template: `html-monocolonne`
+>
+> - **Source extension:** `.html` (not `.tex`)
+> - **Compile command:** `.venv/bin/python tools/render_pdf.py <file>.html <file>.pdf --pages 1`
+> - **Engine:** Chromium headless via Playwright — **no fallback renderer**
+> - **Template files:** `templates/cover-letter/html-monocolonne/`
+> - **Manifest:** `templates/cover-letter/html-monocolonne/manifest.md`
+> - **Page limit:** exactly 1
+>
+> `/apply` uses these values instead of anything in the stock guidance below. The
+> `cover.cls` LaTeX toolchain this framework shipped with is **no longer in use**.
+<!-- END ACTIVE-TEMPLATE -->
 
-Cover letters use a custom LaTeX document class (`cover.cls`) with Lato/Raleway fonts.
+## Template: `html-monocolonne` (HTML + CSS → PDF via Chromium)
 
-**Output file:** `cover_letters/cover_<company>_<role>.tex`
-**Compile with:** XeLaTeX (cover.cls requires fontspec)
-**Font directory:** `cover_letters/OpenFonts/fonts/`
+The letter is a **single self-contained `.html` file** — inline CSS, a system font stack,
+no external resource. Copy
+`templates/cover-letter/html-monocolonne/template.html` to
+`cover_letters/cover_<company>_<role>.html` and fill its `[PLACEHOLDER]` tokens.
 
-### Compile command
+### French by default
 
-```bash
-cd cover_letters && xelatex -interaction=nonstopmode cover_<company>_<role>.tex
-```
+The CV language for this profile is French, and cover letters match the posting's language.
+For a French posting that means:
 
-Expected output: `Output written on cover_<company>_<role>.pdf (1 page, ...)`. Any page count other than 1 is a failure that must be fixed before presenting to the user.
+- **Salutation:** `Madame, Monsieur` when no name is known; `Madame Dupont` / `Monsieur
+  Dupont` when the posting names someone.
+- **Closing formula:** *"Je vous prie d'agréer, Madame, Monsieur, l'expression de mes
+  salutations distinguées."*
+- **Salutation and closing must agree.** If the salutation names a person, the closing
+  repeats that exact form. Mismatching them is the single most common review finding on
+  French cover letters.
+- **Place and date:** `Bordeaux, le 3 septembre 2026`.
+
+### Bullet lists
+
+Lists inside `.body` inherit the body font, size and line-height by design. This is the
+HTML answer to the worst defect of the LaTeX template this replaced, whose body-paragraph
+macro could not wrap a list: moving the list outside it silently changed the bullet font.
+Nothing needs doing here — just never give `.body ul` a font of its own.
 
 ## Compile-and-Inspect Loop (MANDATORY)
 
-After writing the cover letter and before presenting to the user, always compile and visually inspect the PDF. Iterate until the layout is clean:
-
-1. Run `xelatex -interaction=nonstopmode cover_<company>_<role>.tex`
-2. Confirm page count is exactly 1 and compile succeeded
-3. Read the PDF via the Read tool and visually check: signature fits at the bottom, no text cut off, bullet font matches body
-
-### Known template pitfall: itemize inside `\lettercontent{}`
-
-The `\lettercontent{}` macro appends `\\` to its argument. This breaks when the argument ends in `\end{itemize}` because `\\` has no line to break after the environment closes, producing `! LaTeX Error: There's no line here to end.` and no PDF output.
-
-**Wrong (breaks compile):**
-```latex
-\lettercontent{Here is how my experience maps:
-\begin{itemize}
-    \item ...
-\end{itemize}}
+```bash
+.venv/bin/python tools/render_pdf.py cover_letters/cover_<company>_<role>.html \
+    cover_letters/cover_<company>_<role>.pdf --pages 1 \
+    --screenshot cover_letters/cover_<company>_<role>.png
 ```
 
-**Correct — close `\lettercontent{}` before the list and wrap the list in the matching Raleway-Medium font so typography stays consistent:**
-```latex
-\lettercontent{Here is how my experience maps:}
+1. **Exactly 1 page, signature block included.** `--pages 1` enforces it: the renderer
+   exits non-zero if the letter spills, so a two-page letter cannot pass silently.
+2. **Read the PNG.** The closing formula and signature must sit with the body — `.closing`
+   carries `break-inside: avoid`, so a split there means the CSS was edited.
+3. **A letter that spills is too long, not too loose.** Cut a paragraph before touching the
+   density knobs in the manifest. Four body paragraphs is the design target; five usually
+   means the letter is repeating the CV.
+4. **Clean up** the intermediate `.png`. Keep the `.html` and the `.pdf`.
 
-{\raggedright\fontspec[Path = OpenFonts/fonts/raleway/]{Raleway-Medium}\fontsize{11pt}{13pt}\selectfont
-\begin{itemize}
-    \item ...
-\end{itemize}\par}
-\vspace{6pt}
-
-\lettercontent{[next paragraph]}
-```
-
-The font wrapper is mandatory — if you just move `\begin{itemize}` outside `\lettercontent{}` without the `\fontspec` block, bullets render in the default body font (Lato) and visually mismatch the rest of the letter.
+If Chromium is missing, `render_pdf.py` exits **2** with the install command. There is
+deliberately no second renderer.
 
 ## Document Structure
 
-```latex
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% Cover Letter - [Company], [Role]
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+The template's body, in order. Every block is a `[PLACEHOLDER]` in
+`templates/cover-letter/html-monocolonne/template.html`:
 
-\documentclass[]{cover}
-\usepackage{fancyhdr}
-
-\pagestyle{fancy}
-\fancyhf{}
-
-\rfoot{Page \thepage \hspace{0pt}}
-\thispagestyle{empty}
-\renewcommand{\headrulewidth}{0pt}
-\begin{document}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%     TITLE NAME
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\namesection{}{\Huge{[YOUR_NAME]}}{  \href{mailto:[YOUR_EMAIL]}{[YOUR_EMAIL]} | [YOUR_PHONE] |  \urlstyle{same}\href{[YOUR_LINKEDIN_URL]}{LinkedIn}
-}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%     MAIN COVER LETTER CONTENT
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-\currentdate{\today}
-\lettercontent{Dear [Name/Team],}
-
-\lettercontent{[Opening paragraph - role, connection to background, 2-3 sentences]}
-
-\lettercontent{[Body paragraph - most relevant experience, introducing the bullet list]}
-
-{\raggedright\fontspec[Path = OpenFonts/fonts/raleway/]{Raleway-Medium}\fontsize{11pt}{13pt}\selectfont
-\begin{itemize}
-    \item {[Concrete achievement/skill 1]}
-    \item {[Concrete achievement/skill 2]}
-    \item {[Concrete achievement/skill 3]}
-\end{itemize}\par}
-
-\lettercontent{[Connection to company - why this role, why this company specifically]}
-
-\lettercontent{[Personal fit paragraph - behavioral strengths, team contribution, 2-3 sentences]}
-
-\lettercontent{I look forward to hearing from you.}
-
-\begin{flushright}
-% No trailing \\ inside \closing{} - cover.cls appends its own \\, and a
-% doubled break triggers "! LaTeX Error: There's no line here to end."
-\closing{Kind regards,}
-
-\signature{[YOUR_NAME]}
-\end{flushright}
-\end{document}
+```html
+<div class="sender">          <!-- name, city, phone, email, LinkedIn -->
+<div class="recipient">       <!-- company, named recipient if known, city -->
+<p class="place-date">        <!-- Bordeaux, le 3 septembre 2026 -->
+<p class="subject">           <!-- Objet : Candidature au poste de ... -->
+<div class="body">
+  <p>[SALUTATION],</p>
+  <p>[PARAGRAPH_1]</p>        <!-- the hook -->
+  <p>[PARAGRAPH_2]</p>        <!-- strongest evidence, told as engineering -->
+  <p>[PARAGRAPH_3]</p>        <!-- why this company, why this role -->
+  <p>[PARAGRAPH_4]</p>        <!-- fit and what he is looking for; the ask -->
+  <div class="closing">
+    <p>[CLOSING_FORMULA]</p>
+    <p class="signature">[FULL_NAME]</p>
+  </div>
+</div>
 ```
 
-## Key Commands Reference
+**Four body paragraphs is the design target.** A fifth is usually the letter repeating the
+CV, which is what makes letters spill onto a second page.
 
-| Command | Purpose |
-|---------|---------|
-| `\namesection{}{Name}{contact info}` | Header with name and contact |
-| `\currentdate{date}` | Date field (use `\today` or explicit date) |
-| `\lettercontent{text}` | Body paragraph (adds spacing after) |
-| `\closing{text}` | Closing line |
-| `\signature{name}` | Printed name below signature |
+### What goes in each paragraph, for this profile
+
+- **`[PARAGRAPH_1]` — the hook. Default opening on a development posting: the QA
+  chronology.** He found automated testing himself, on his own initiative, at the end of
+  his first apprenticeship at the DGFIP, then carried it into DEKRA and built a whole chain
+  from zero. That is a developer who reached for quality engineering, not someone
+  pigeonholed into QA — and it is the strongest available answer to "why are you leaving
+  testing". Open with it rather than defending later.
+- **`[PARAGRAPH_2]` — the DEKRA story, told as a development problem.** The legacy
+  applications were not testable as they stood; he had to give them stable selectors, a
+  dedicated environment and controlled data *before* anything could be automated. That is
+  what a lead developer listens to. The test chain is the outcome, not the subject.
+- **`[PARAGRAPH_3]` — why this company.** Requires actual research, verified independently
+  of the posting text.
+- **`[PARAGRAPH_4]` — fit and the ask.** After two solo years he is looking for a
+  constituted team with code review and someone to learn from; say so plainly, it reads as
+  self-knowledge rather than weakness.
+
+### Optional bullet list
+
+A short list inside `.body` is fine when three concrete achievements carry more than a
+paragraph would. It inherits the body font automatically — see the manifest.
 
 ## Tailoring Guidelines
 
@@ -142,7 +134,7 @@ The font wrapper is mandatory — if you just move `\begin{itemize}` outside `\l
 - Use `\vspace{.5cm}` between major sections for readability (only if space permits)
 
 ### Bullet Lists
-- Place `\begin{itemize}...\end{itemize}` **outside** a `\lettercontent{}` block (see "Known template pitfall" above), wrapped in the matching Raleway-Medium `\fontspec` so the bullet font matches the body
+- Put the list inside `.body` as a plain `<ul>`; it inherits the body font, size and line-height automatically, so bullets always match the surrounding text
 - 3-5 bullets is ideal
 - Start each bullet with bold label or action verb
 - Use `\textbf{Label:}` for category-style bullets

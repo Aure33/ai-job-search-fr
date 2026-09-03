@@ -49,6 +49,15 @@ ALLOWED_PERMISSIONS = {
     "Bash(bun run .agents/skills/jobnet-search/cli/src/cli.ts:*)",
     "Bash(bun run .agents/skills/linkedin-search/cli/src/cli.ts:*)",
     "Bash(bun run .agents/skills/freehire-search/cli/src/cli.ts:*)",
+    # French-market portals added by this fork. These were built during the
+    # 2026-09-02 run and their settings.json entries were forgotten three
+    # times running, so /scrape prompted for approval on every call to its
+    # own primary source. Added deliberately here, which is the review step
+    # the comment above describes.
+    "Bash(bun run .agents/skills/francetravail-search/cli/src/cli.ts:*)",
+    "Bash(bun run .agents/skills/ats-careers-search/cli/src/cli.ts:*)",
+    "Bash(bun run .agents/skills/adzuna-search/cli/src/cli.ts:*)",
+    "Bash(bun run .agents/skills/apec-search/cli/src/cli.ts:*)",
     "Bash(python salary_lookup.py:*)",
     "Bash(python3 salary_lookup.py:*)",
     "Bash(python tools/verify_pdf.py:*)",
@@ -68,7 +77,7 @@ REQUIRED_IGNORE_RULES = [
     "*_BehavioralReport.pdf",
     "linkedin_Profile.pdf",
     "cv/main_*.*",
-    "!cv/main_example.tex",
+    "!cv/main_example.html",
     # ATS text extractions (/apply step 5d) carry the CV's full text.
     "cv/*.txt",
     "cover_letters/cover_*.*",
@@ -114,9 +123,15 @@ REQUIRED_IGNORE_RULES = [
 # ALLOWED_PERMISSIONS, so the widening is explicit and reviewable.
 ALLOWED_IGNORE_NEGATIONS = {
     "!cover_letters/OpenFonts/fonts/**",
-    "!cv/main_example.tex",
-    "!cover_letters/cover_example.tex",
+    "!cv/main_example.html",
     "!documents/**/.gitkeep",
+    # Re-includes the credentials TEMPLATE that `.env.*` would otherwise catch.
+    # Reviewed and intentional: `.env.example` contains variable NAMES and
+    # signup URLs only, never a value - it is how a fresh clone learns which
+    # credentials exist and where to get them. The real `.env` is matched by the
+    # preceding `.env` rule and stays ignored; this negation is a distinct,
+    # narrower literal path and cannot re-expose it.
+    "!.env.example",
 }
 
 # Hook commands the template legitimately ships, as "<Event>:<command>" strings.

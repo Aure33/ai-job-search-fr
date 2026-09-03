@@ -33,6 +33,9 @@ linkedin_Profile.pdf
 # fetching service; the .env holding it must never be committed.
 .env
 .env.*
+# ...but the template MUST be versioned: it is how a new clone learns which
+# variables exist and where to get them. It contains no value, only names.
+!.env.example
 
 # Personal photos and signatures
 *.jpg
@@ -43,6 +46,10 @@ linkedin_Profile.pdf
 # OS files
 .DS_Store
 Thumbs.db
+
+# WSL alternate data streams. Windows tags every file copied into WSL with a
+# `<name>:Zone.Identifier` companion; they are noise, never content.
+*:Zone.Identifier
 
 # Editor
 .vscode/
@@ -58,15 +65,18 @@ skills-lock.json
 # Extension-agnostic on the ignore side: a custom template registered via
 # /add-template (e.g. Typst) writes main_<company>_<role>.typ instead of
 # .tex, and it must be ignored just as reliably as the stock LaTeX output.
-# The negations stay .tex-only - the stock example files are always LaTeX,
-# and a wildcard negation (!cv/main_example.*) would also re-include build
-# artifacts like main_example.pdf/.aux.
+# The negation is a single literal path, never a wildcard: !cv/main_example.*
+# would also re-include build artifacts like main_example.pdf and the .txt ATS
+# extraction. It names the .html file since the LaTeX toolchain was removed -
+# while it still said .tex, cv/main_example.html was silently ignored and never
+# committed, even though it is one of the three grounding sources /apply audits
+# drafts against. There is no cover_example counterpart: the letter skeleton
+# lives in templates/cover-letter/, not in cover_letters/.
 cv/main_*.*
-!cv/main_example.tex
+!cv/main_example.html
 cv/*.txt
 cover_letters/cover_*.*
 cover_letters/Cover_*.*
-!cover_letters/cover_example.tex
 
 # documents/ subfolder contents are personal — only README and folder structure are tracked
 documents/cv/**
@@ -116,3 +126,7 @@ company_research/*.json
 
 # Brainstorm mockups (superpowers visual companion) - never ship
 .superpowers/
+
+# Personal target-company list for ats-careers-search. Which employers you
+# watch is personal strategy; it must never reach a public repo.
+.agents/skills/ats-careers-search/cli/boards.json
