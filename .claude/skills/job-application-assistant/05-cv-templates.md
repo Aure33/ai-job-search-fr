@@ -7,40 +7,73 @@ framework_version: 1.4.3
 <!-- SETUP: Profile statements and section ordering are personalized by running /setup -->
 
 <!-- BEGIN ACTIVE-TEMPLATE (managed by /add-template - do not edit by hand) -->
-> ## Active CV template: `html-monocolonne`
+> ## Active CV template: `html-aurelien`
 >
-> - **Source extension:** `.html` (not `.tex`)
+> - **Source extension:** `.html`
 > - **Compile command:** `.venv/bin/python tools/render_pdf.py <file>.html <file>.pdf --pages 1`
->   (use `--pages 2` when the CV genuinely needs two; the renderer exits non-zero on a
->   mismatch, so the compile *is* the length check)
+>   (the renderer exits non-zero on a mismatch, so the compile *is* the length check)
 > - **Engine:** Chromium headless via Playwright — **no fallback renderer**
-> - **Template files:** `templates/cv/html-monocolonne/`
-> - **Manifest:** `templates/cv/html-monocolonne/manifest.md`
-> - **Page limit:** 2 maximum, **1 is the target for this profile**
+> - **Template files:** `templates/cv/html-aurelien/`
+> - **Manifest:** `templates/cv/html-aurelien/manifest.md` — **read it before drafting**
+> - **Page limit:** 1 page, which is the normal case for this profile
+>
+> **This template is Aurélien's own CV**, with `[PLACEHOLDER]` insertion points — not a
+> document designed here. Montserrat, the slate/terracotta/peach palette, the photo, the
+> sidebar, the six skill groups and the interests all come from his file and stay. A
+> generated CV must remain recognisably his.
 >
 > `/apply`'s drafting and compile steps use these values instead of anything in the stock
 > guidance below. The LaTeX toolchain this framework shipped with is **no longer in use**.
+>
+> **`html-monocolonne` is kept but DISABLED — plan B.** See below.
 <!-- END ACTIVE-TEMPLATE -->
 
-## Template: `html-monocolonne` (HTML + CSS → PDF via Chromium)
+## Template: `html-aurelien` (ACTIVE)
 
-The CV is a **single self-contained `.html` file** — CSS inline in a `<style>` block, a
-system font stack, no external resource of any kind. It renders to PDF through headless
-Chromium.
+Copy `templates/cv/html-aurelien/template.html` to `cv/main_<company>_<role>.html` and fill
+its `[PLACEHOLDER]` tokens. **The full placeholder list, the writing rules and the pitfalls
+live in `templates/cv/html-aurelien/manifest.md` — read it before drafting.** Only the
+tailorable content is a placeholder; identity, contact details, photo, languages, interests,
+education and job titles/dates are literal and must never be retyped, because every retype
+is a chance to fabricate a date or an institution.
 
-Copy `templates/cv/html-monocolonne/template.html` to
-`cv/main_<company>_<role>.html` and fill its `[PLACEHOLDER]` tokens. Full placeholder list,
-density knobs and pitfalls: `templates/cv/html-monocolonne/manifest.md`.
+### The real structural rule: EXTRACTION ORDER, not column count
 
-### The one structural rule: SINGLE COLUMN
+The requirement is that the PDF's text layer **extracts in document order** — that is what
+an ATS reads. It is *not* a ban on visual columns, and the earlier wording ("single column,
+no exception") confused the means for the end.
 
-**Non-negotiable, and it is the reason this template exists.** The DOM order is the reading
-order, which is exactly the order an ATS extracts text in. The two-column CV that preceded
-this template extracted scrambled — "PROFIL / FORMATION / EXPÉRIENCE PROFESSIONNELLE" ran
-together, then the contents interleaved — because the sidebar carried information.
+A sidebar is fine. What is not fine is anything that moves an element into the CSS
+positioned-descendants paint phase (CSS 2.1 Appendix E), because that phase is painted last
+and therefore extracts last. In this CV a single declaration — `position: relative` on
+`ul.duties li` — pushed all eight experience bullets to the **end** of the extraction,
+detached from their jobs: an ATS read "Employé de commerce" followed by "Automatisation des
+tests (Selenium, Robot Framework)".
 
-Never introduce `position: absolute`, floats, a two-column grid or flex for content, or a
-sidebar. Contact details, skills and languages belong in the main flow.
+**Never put `position: absolute` or `position: relative` on an element that carries text.**
+Paint the decoration instead (the bullets are a `background-image` linear-gradient).
+
+### Verify on every generated CV
+
+- Text extracts in document order — each job immediately followed by its own bullets.
+- No hyphenation (U+00AD, U+2010, U+2011) or replacement (U+FFFD) characters.
+- Email and phone present as **literal text** in the extraction.
+- `letter-spacing` on the header lines stays at `0.8px`. Above that the title extracts
+  letter by letter (`D É V E L O P P E U R  F U L L  S T A C K`) while rendering perfectly —
+  measured, see the manifest. **Never compensate with hidden text:** several ATS treat
+  invisible text as manipulation, which is more disqualifying than a missing keyword.
+
+## Template: `html-monocolonne` — KEPT BUT DISABLED (plan B)
+
+`templates/cv/html-monocolonne/` is a genuinely single-column CV built here before the
+diagnosis above. It is **not** the active template and must not be used by `/apply`.
+
+It was written on the belief that Aurélien's two-column layout could not be salvaged. That
+belief was wrong: the layout was sound and one CSS declaration was at fault. Rebuilding a
+new document rather than repairing the supplied one lost his visual identity for nothing.
+
+It is kept for one narrow case: a specific ATS proving unable to read the original layout.
+Activating it is a deliberate decision, not a fallback, and it needs Aurélien's approval.
 
 ### French section headings — verify every time
 

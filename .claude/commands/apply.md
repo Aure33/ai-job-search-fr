@@ -68,7 +68,7 @@ Read only the reference files you do not yet have:
 - `.claude/skills/job-application-assistant/05-cv-templates.md`
 - `.claude/skills/job-application-assistant/06-cover-letter-templates.md`
 
-**Resolve the active template (do this once, reuse everywhere below):** `05-cv-templates.md` and `06-cover-letter-templates.md` each open with an `ACTIVE-TEMPLATE` managed block. Read its declared **source extension** and **compile command**. Both currently declare `html-monocolonne`: source extension `.html`, rendered by `.venv/bin/python tools/render_pdf.py <file>.html <file>.pdf --pages N` through headless Chromium. Call these `<CV_EXT>`/`<CV_COMPILE>` and `<COVER_EXT>`/`<COVER_COMPILE>`. **This repository no longer has a LaTeX toolchain** — if you ever find a `.tex` instruction in these prompts, it is a leftover and the `ACTIVE-TEMPLATE` block wins.
+**Resolve the active template (do this once, reuse everywhere below):** `05-cv-templates.md` and `06-cover-letter-templates.md` each open with an `ACTIVE-TEMPLATE` managed block. Read its declared **source extension** and **compile command**. The CV block declares `html-aurelien` and the cover-letter block `html-monocolonne`; both use source extension `.html`, rendered by `.venv/bin/python tools/render_pdf.py <file>.html <file>.pdf --pages N` through headless Chromium. Call these `<CV_EXT>`/`<CV_COMPILE>` and `<COVER_EXT>`/`<COVER_COMPILE>`. **This repository no longer has a LaTeX toolchain** — if you ever find a `.tex` instruction in these prompts, it is a leftover and the `ACTIVE-TEMPLATE` block wins.
 
 Also read the most recent existing CV and cover letter files for concrete structural reference (one of each is enough):
 - Read any existing `cv/main_*<CV_EXT>` file as a structural reference
@@ -179,10 +179,32 @@ claims all fall under this rule.
 
 ### CV (`cv/main_<company>_<role><CV_EXT>`)
 - In the **CV language from the profile** (the `CV language:` line in CLAUDE.md's Identity section). When the profile does not set one, default to **English**. Never switch language per posting - the CV language is a profile-level choice, so all CVs stay consistent and reusable
-- Follow the single-column HTML structure from `05-cv-templates.md` and `templates/cv/html-monocolonne/manifest.md`. **Single column is non-negotiable** — it is what keeps the ATS text extraction in reading order
+- **Start from `templates/cv/html-aurelien/template.html`** and fill its `[PLACEHOLDER]`
+  tokens. Read `templates/cv/html-aurelien/manifest.md` first — it carries the placeholder
+  list, the writing rules and the pitfalls. **This template is Aurélien's own CV**: a
+  generated CV must stay recognisably his. Never redesign it, never drop the sidebar, the
+  photo, the palette or a skill group. `html-monocolonne` is kept but **disabled** (plan B)
+- Only the tailorable tokens are rewritten. **Identity, contact details, photo, languages,
+  interests, education, job titles and dates are literal and are never retyped** — each
+  retype is a chance to fabricate a date or an institution
+- **The requirement is extraction order, not column count.** Never put `position: absolute`
+  or `position: relative` on an element carrying text: it moves the element into the CSS
+  positioned-descendants paint phase, which extracts last. That single declaration once
+  pushed every experience bullet to the end of the extraction, detached from its job
+- **A CV never addresses the employer.** No "vous", no "votre", anywhere — not in the
+  profile statement, not in a bullet. That register belongs to the cover letter
+- **Positioning order: (1) web development, (2) applied AI, (3) test automation.** Test
+  automation is the proof, never the title: it lives in experience bullets and one skill
+  group, never in `[ROLE_TITLE]` and never opening the profile statement
+- **Carrefour City stays one line, with no bullets**, and is the **first cut** if the page
+  overflows — before touching any technical bullet
+- **Never write "Références disponibles sur demande"** or any equivalent: a hollow formula
+  that costs a usable line. The template has no `.refs` block
+- **Never** age, date of birth, family situation, driving licence (unless the posting
+  explicitly requires it), or the salary floor
 - Tailor the profile statement and experience bullets to the specific role
 - Reframe skills and achievements to match job requirements
-- Keep to 2 pages
+- **1 page** — the normal case for this profile; the renderer enforces it
 - **Grounding Audit:** Before writing to disk, audit all tailored bullet points against the union of three sources: `.claude/skills/job-application-assistant/01-candidate-profile.md` + the master CV (`cv/main_example.html`) + `CLAUDE.md`'s Candidate Profile section to verify that all dates, roles, and metrics match exactly (zero profile drift or fabrication).
 
 ### Cover Letter (`cover_letters/cover_<company>_<role><COVER_EXT>`)
@@ -343,7 +365,7 @@ Read the generated `.png` for each document with the Read tool.
 **CV:**
 - [ ] Correct page count (1 for this profile normally, 2 maximum)
 - [ ] **No nearly-empty page 2.** If page 2 is under roughly a third full, tighten with the
-      density knobs in `templates/cv/html-monocolonne/manifest.md` or cut content — a page
+      density knobs in `templates/cv/html-aurelien/manifest.md` or cut content — a page
       holding two lines reads as a mistake
 - [ ] No entry title separated from its bullets (`.entry` carries `break-inside: avoid`;
       a split means the markup was edited)

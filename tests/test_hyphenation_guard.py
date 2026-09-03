@@ -18,7 +18,9 @@ REPO = Path(__file__).resolve().parent.parent
 COVER_TEMPLATE = (
     REPO / "templates" / "cover-letter" / "html-monocolonne" / "template.html"
 )
-CV_TEMPLATE = REPO / "templates" / "cv" / "html-monocolonne" / "template.html"
+# The ACTIVE template. This pointed at html-monocolonne, which /apply no
+# longer uses - the guard was watching a file nobody ships.
+CV_TEMPLATE = REPO / "templates" / "cv" / "html-aurelien" / "template.html"
 
 import sys
 

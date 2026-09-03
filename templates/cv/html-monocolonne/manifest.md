@@ -1,3 +1,16 @@
+> # ⛔ DÉSACTIVÉ — PLAN B, NE PAS UTILISER
+>
+> Le template de CV actif est **`html-aurelien`** (`templates/cv/html-aurelien/`), qui est le
+> CV d'Aurélien lui-même avec des points d'insertion. Celui-ci a été construit sur la
+> conviction que sa mise en page à deux colonnes était irrécupérable. C'était faux : une
+> seule déclaration CSS (`position:relative` sur `ul.duties li`) causait le désordre
+> d'extraction, et la corriger coûte 0,0031 % de pixels. Reconstruire un document neuf au
+> lieu de réparer celui qui était fourni a fait perdre son identité visuelle pour rien.
+>
+> Conservé pour un seul cas : un ATS précis qui se révélerait incapable de lire la mise en
+> page d'origine. **L'activer est une décision délibérée, soumise à l'accord d'Aurélien**,
+> pas un repli automatique.
+
 # Template: html-monocolonne (CV)
 
 - **Type:** CV

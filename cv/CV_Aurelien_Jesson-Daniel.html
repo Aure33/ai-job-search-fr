@@ -42,11 +42,21 @@
   }
   .role{
     font-size:8.2pt; font-weight:500; color:#b9c0cc; text-align:center;
-    letter-spacing:2.5px; text-transform:uppercase; margin-top:2.5mm;
+    /* 0.8px, valeur mesurée : à 2.5px l'intitulé s'extrayait
+       « D É V E L O P P E U R  F U L L  S T A C K », donc invisible à toute
+       recherche de mot-clé. Escalier 2.5 / 2.2 / 2.0 / 1.8 / 1.5 / 1.2 / 1.0
+       tous cassés, 0.8 propre : c'est la plus grande valeur qui s'extrait en
+       mots entiers. Surtout PAS de correction par texte masqué — plusieurs ATS
+       traitent le texte invisible comme une manipulation. */
+    letter-spacing:0.8px; text-transform:uppercase; margin-top:2.5mm;
   }
   .role2{
     font-size:7pt; font-weight:500; color:var(--terra); text-align:center;
-    letter-spacing:2px; text-transform:uppercase; margin-top:1.4mm;
+    /* 0.8px, même mesure que .role. À 2px la ligne ne s'extrayait proprement
+       que par chance, tant qu'elle tenait sur une seule ligne : dès qu'un
+       intitulé plus long la fait passer à deux, elle repartait en
+       « R E A C T · N O D E . J S ». Défaut latent, pas hypothétique. */
+    letter-spacing:0.8px; text-transform:uppercase; margin-top:1.4mm;
   }
   .accent-rule{ width:24mm; height:2px; background:var(--terra); margin:5mm auto 7mm; }
 
@@ -88,13 +98,18 @@
   }
   .job-meta .dot{ color:#c9ccd3; padding:0 1.5mm; }
   ul.duties{ list-style:none; }
+  /* La puce est peinte en background-image, et non par un ::before positionné.
+     `position:relative` faisait basculer chaque <li> dans la phase des
+     descendants positionnés (CSS 2.1 annexe E) : à l'extraction, les huit
+     puces de missions remontaient toutes en FIN de document, détachées de leur
+     poste. Un ATS lisait « Carrefour City » suivi de « Automatisation des
+     tests (Selenium, Robot Framework) ». Rendu inchangé, ordre réparé. */
   ul.duties li{
     font-size:8.9pt; line-height:1.5; color:#454b56;
-    padding-left:4.5mm; position:relative; margin-bottom:.5mm;
-  }
-  ul.duties li::before{
-    content:""; position:absolute; left:0; top:2.6mm;
-    width:3.5px; height:3.5px; background:var(--terra);
+    padding-left:4.5mm; margin-bottom:.5mm;
+    background-image:linear-gradient(var(--terra),var(--terra));
+    background-size:3.5px 3.5px; background-repeat:no-repeat;
+    background-position:0 2.6mm;
   }
 
   .edu{ margin-bottom:3.4mm; }
@@ -193,7 +208,7 @@
 
       <div class="job">
         <div class="job-title">Développeur Full Stack — Alternance</div>
-        <div class="job-meta">DEKRA <span class="dot">·</span> Octobre 2024 – Aujourd'hui <span class="dot">·</span> Bordeaux</div>
+        <div class="job-meta">DEKRA <span class="dot">·</span> Octobre 2024 - Aujourd'hui <span class="dot">·</span> Bordeaux</div>
         <ul class="duties">
           <li>Automatisation des tests (Selenium, Robot Framework)</li>
           <li>Développement web front-end et back-end</li>
@@ -203,7 +218,7 @@
 
       <div class="job">
         <div class="job-title">Développeur Web — Stage puis alternance</div>
-        <div class="job-meta">DGFIP – ESI de Bordeaux <span class="dot">·</span> Avril 2023 – Août 2024</div>
+        <div class="job-meta">DGFIP – ESI de Bordeaux <span class="dot">·</span> Avril 2023 - Août 2024</div>
         <ul class="duties">
           <li>Développement front-end en Vue.js et back-end en Java</li>
           <li>Réalisation de tests automatisés avec Selenium</li>
@@ -225,11 +240,11 @@
       <div class="m-head">Formation</div>
       <div class="edu">
         <div class="edu-title">Mastère 2 — Expert en Développement Full Stack</div>
-        <div class="edu-meta"><span class="school">Ynov Campus, Bordeaux</span> &nbsp;·&nbsp; 2024 – 2026</div>
+        <div class="edu-meta"><span class="school">Ynov Campus, Bordeaux</span> &nbsp;·&nbsp; 2024 - 2026</div>
       </div>
       <div class="edu">
         <div class="edu-title">BUT Informatique</div>
-        <div class="edu-meta"><span class="school">IUT de Bordeaux – Site de Gradignan</span> &nbsp;·&nbsp; 2021 – 2024</div>
+        <div class="edu-meta"><span class="school">IUT de Bordeaux – Site de Gradignan</span> &nbsp;·&nbsp; 2021 - 2024</div>
       </div>
       <div class="edu">
         <div class="edu-title">Baccalauréat STI2D — Option SIN</div>

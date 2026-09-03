@@ -40,7 +40,11 @@ CV_TEMPLATES = SKILL_DIR / "05-cv-templates.md"
 COVER_TEMPLATES = SKILL_DIR / "06-cover-letter-templates.md"
 APPLY = REPO / ".claude" / "commands" / "apply.md"
 EXAMPLE_CV = REPO / "cv" / "main_example.html"
-CV_TEMPLATE_SRC = REPO / "templates" / "cv" / "html-monocolonne" / "template.html"
+# The ACTIVE CV template, not the disabled plan B. These guards previously
+# pointed at html-monocolonne, which /apply no longer uses - a guard aimed at a
+# file nobody ships protects nothing.
+CV_TEMPLATE_SRC = REPO / "templates" / "cv" / "html-aurelien" / "template.html"
+AURELIEN_CV = REPO / "cv" / "CV_Aurelien_Jesson-Daniel.html"
 COVER_TEMPLATE_SRC = (
     REPO / "templates" / "cover-letter" / "html-monocolonne" / "template.html"
 )
@@ -49,18 +53,37 @@ COVER_TEMPLATE_SRC = (
 # it truncates silently, exactly as `%` did under LaTeX.
 REQUIRED_ESCAPES = ["&amp;", "&lt;", "&gt;"]
 
-# CSS that would break single-column reading order if it reached a content
-# element. `.dates` uses flex for one title/date line, which is fine and is
-# excluded by only scanning for the multi-column constructs below.
+# Out-of-flow CSS that breaks the ATS reading order wherever it lands. Flex and
+# a sidebar are NOT on this list: the requirement is extraction order, not
+# column count, and the active template is deliberately two-column.
 MULTICOLUMN_CSS = re.compile(
     r"position:\s*absolute|float:\s*(left|right)|column-count|grid-template-columns",
     re.IGNORECASE,
 )
 
+# `position: relative` on an element that carries text. This is the exact defect
+# that scrambled the CV: `ul.duties li{ position:relative }` moved all eight
+# experience bullets into the CSS positioned-descendants paint phase (CSS 2.1
+# Appendix E), which paints - and therefore extracts - last. An ATS read
+# "Employé de commerce" followed by "Automatisation des tests (Selenium, Robot
+# Framework)". The page rendered perfectly the whole time.
+POSITIONED_TEXT_SELECTORS = ("ul.duties li", ".job-title", ".job-meta", ".profil",
+                             ".edu-title", ".edu-meta", ".contact-line", ".lang-line",
+                             ".skill-group", ".name", ".role", ".role2")
+
 # An en-dash inside a dates element. ATS parsers split ranges on ASCII hyphens
 # only, so `2016–2024` imports as no range at all. Under LaTeX this happened by
 # `--` ligature; in HTML it arrives by copy-paste, which is just as easy.
 ENDASH_IN_DATES = re.compile(r'class="dates"[^>]*>[^<]*–')
+
+# The four date ranges in Aurélien's CV, which must stay ASCII-hyphenated.
+CV_DATE_RANGES = ("Octobre 2024 - Aujourd'hui", "Avril 2023 - Août 2024",
+                  "2024 - 2026", "2021 - 2024")
+
+
+STYLE_BLOCK = re.compile(r"<style>(.*?)</style>", re.S)
+CSS_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+POSITION_DECL = re.compile(r"(?<![-\w])position\s*:\s*(absolute|relative|fixed|sticky)")
 
 
 def section(text, heading):
@@ -73,8 +96,14 @@ def section(text, heading):
     return match.group(1) if match else None
 
 
-class TestSingleColumnLayout(unittest.TestCase):
-    """The reason the toolchain changed: DOM order must be reading order."""
+class TestExtractionOrder(unittest.TestCase):
+    """DOM order must be reading order in the PDF's text layer.
+
+    Formerly TestSingleColumnLayout. The rename is the point: "single column"
+    was written as the means and read as the end, and acting on that reading
+    replaced a sound two-column CV with a new document. The layout was never
+    the defect - one CSS declaration was.
+    """
 
     def assert_no_multicolumn_css(self, path):
         offending = [
@@ -87,28 +116,129 @@ class TestSingleColumnLayout(unittest.TestCase):
         self.assertEqual(
             offending,
             [],
-            "multi-column or out-of-flow CSS breaks the ATS reading order - the "
-            "previous two-column CV extracted its headings run together and its "
-            "contents interleaved:\n" + "\n".join(offending),
+            "out-of-flow CSS breaks the ATS reading order:\n" + "\n".join(offending),
         )
 
-    def test_cv_template_is_single_column(self):
-        self.assert_no_multicolumn_css(CV_TEMPLATE_SRC)
+    def assert_no_positioned_text(self, path):
+        """No `position:` on a rule whose selector carries text.
 
-    def test_master_cv_is_single_column(self):
+        `.page` is allowed to be positioned: it is the single container of
+        everything, so positioning it moves the whole document as one block and
+        leaves the internal order intact. A positioned *leaf* is what reorders.
+        """
+        # Scan the <style> block only. The rest of the file holds a base64
+        # photo tens of kilobytes long on a single line, and a brace-matching
+        # regex backtracks catastrophically across it.
+        block = STYLE_BLOCK.search(path.read_text(encoding="utf-8"))
+        self.assertIsNotNone(block, f"{path.name}: no <style> block found")
+        # Strip comments first: the fix is documented in a comment that quotes
+        # the very declaration being banned, and a naive parse sweeps that text
+        # into the following selector.
+        css = CSS_COMMENT.sub("", block.group(1))
+        offending = []
+        for rule in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
+            selector, body = rule.group(1).strip(), rule.group(2)
+            # `background-position` is not `position` - match the property
+            # itself, not any declaration ending in it.
+            if not POSITION_DECL.search(body):
+                continue
+            if any(sel in selector for sel in POSITIONED_TEXT_SELECTORS):
+                offending.append(f"{selector} {{{body.strip()}}}")
+        self.assertEqual(
+            offending,
+            [],
+            "a text-carrying element is positioned, which moves it into the CSS "
+            "positioned-descendants paint phase and pushes its text to the END "
+            "of the extraction, detached from its context. Paint the decoration "
+            "instead (the bullets use a background-image linear-gradient):\n"
+            + "\n".join(offending),
+        )
+
+    def test_active_cv_template_keeps_reading_order(self):
+        self.assert_no_multicolumn_css(CV_TEMPLATE_SRC)
+        self.assert_no_positioned_text(CV_TEMPLATE_SRC)
+
+    def test_aureliens_cv_keeps_reading_order(self):
+        """The source the template is derived from must not regress either."""
+        self.assert_no_positioned_text(AURELIEN_CV)
+
+    def test_master_cv_keeps_reading_order(self):
         self.assert_no_multicolumn_css(EXAMPLE_CV)
 
-    def test_cover_letter_template_is_single_column(self):
+    def test_cover_letter_template_keeps_reading_order(self):
         self.assert_no_multicolumn_css(COVER_TEMPLATE_SRC)
 
-    def test_cv_guide_states_the_rule(self):
+    def test_cv_guide_states_the_rule_as_extraction_order(self):
         body = CV_TEMPLATES.read_text(encoding="utf-8")
         self.assertRegex(
             body,
-            re.compile(r"single column", re.IGNORECASE),
-            "05-cv-templates.md must state the single-column rule - it is the "
-            "constraint the whole template exists to satisfy",
+            re.compile(r"extraction order", re.IGNORECASE),
+            "05-cv-templates.md must state the rule as EXTRACTION ORDER. Stating "
+            "it as 'single column' is what made a sound two-column CV look like "
+            "the defect.",
         )
+        self.assertRegex(
+            body,
+            re.compile(r"position:\s*(absolute|relative)", re.IGNORECASE),
+            "the guide must name the actual mechanism - a positioned text "
+            "element - or the rule cannot be applied to a new template",
+        )
+
+    def test_letter_spacing_stays_extractable(self):
+        """Measured empirically: above 0.8px the title extracts letter by letter.
+
+        `D É V E L O P P E U R  F U L L  S T A C K` matches no keyword search
+        while rendering perfectly. Staircase in the manifest.
+        """
+        for path in (CV_TEMPLATE_SRC, AURELIEN_CV):
+            css = STYLE_BLOCK.search(path.read_text(encoding="utf-8")).group(1)
+            for rule in re.finditer(r"\.role2?\{([^}]*)\}", css):
+                found = re.search(r"letter-spacing:\s*([\d.]+)px", rule.group(1))
+                self.assertIsNotNone(found, f"{path.name}: .role* lost its letter-spacing")
+                self.assertLessEqual(
+                    float(found.group(1)), 0.8,
+                    f"{path.name}: letter-spacing above 0.8px makes the header "
+                    "title extract letter by letter, so an ATS matches nothing. "
+                    "Never compensate with hidden text - several ATS treat "
+                    "invisible text as manipulation.",
+                )
+
+    def test_the_guard_fires_on_the_original_defect(self):
+        """Reintroduce the exact declaration and prove the guard rejects it.
+
+        A guard nobody has watched fail is a guard nobody knows works. This one
+        replaces a check that had been pointed at a template /apply no longer
+        uses, so the property being pinned is that it fires - not merely that it
+        passes on files that are already correct.
+        """
+        import tempfile
+
+        defective = (
+            "<style>\n"
+            "  ul.duties li{ font-size:8.9pt; padding-left:4.5mm; position:relative; }\n"
+            "  ul.duties li::before{ content:\"\"; position:absolute; left:0; }\n"
+            "</style>"
+        )
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".html", encoding="utf-8", delete=False
+        ) as fh:
+            fh.write(defective)
+            path = Path(fh.name)
+        try:
+            with self.assertRaises(AssertionError):
+                self.assert_no_positioned_text(path)
+        finally:
+            path.unlink()
+
+    def test_cv_date_ranges_use_ascii_hyphens(self):
+        for path in (CV_TEMPLATE_SRC, AURELIEN_CV):
+            text = path.read_text(encoding="utf-8")
+            for wanted in CV_DATE_RANGES:
+                self.assertIn(
+                    wanted, text,
+                    f"{path.name}: date ranges must use an ASCII hyphen. An "
+                    "en-dash imports as no range at all in some ATS.",
+                )
 
 
 class TestAtsDateRanges(unittest.TestCase):
