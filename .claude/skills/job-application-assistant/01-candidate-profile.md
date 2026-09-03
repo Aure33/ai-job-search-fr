@@ -113,6 +113,15 @@ Bordeaux
 - GitHub (https://github.com/Aure33) is ~95% private, so public activity understates the
   work considerably. `/expand` will find little there — that is expected, not a finding.
 
+## Interests
+
+*(from `cv/CV_Aurelien_Jesson-Daniel.html`, carried into `templates/cv/html-aurelien/` as
+literal content per that template's manifest — recorded here so the Step 3 Grounding Audit
+recognises them instead of flagging real personal facts as unfounded.)*
+- Girondins de Bordeaux — supporter, matchs au stade
+- Escalade
+- Jeux vidéo
+
 ## Technical Skills
 
 <!-- Ordered to match the Positioning section: development first, AI second, test
