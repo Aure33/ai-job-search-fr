@@ -1,90 +1,213 @@
 # Search Queries for Job Scraper
 
-<!-- SETUP: Customize these queries based on your skills, target roles, and location -->
+Renseigné le 2026-09-04 pour Aurélien Jesson-Daniel — Bordeaux, France.
 
 ## Installed portal CLIs (primary for `/scrape`)
 
-`/scrape` discovers every portal skill under `.agents/skills/*/SKILL.md` and runs its CLI first. Shipped country-agnostic CLIs include `linkedin-search` and `freehire-search`; Danish demos and any skill you add with `/add-portal` are included the same way. You do **not** need a matching `site:` line below for those CLIs to run.
+`/scrape` discovers every portal skill under `.agents/skills/*/SKILL.md` and runs its CLI
+first. Six are installed: `francetravail-search` (primary source), `apec-search`,
+`adzuna-search`, `freehire-search`, `linkedin-search`, `ats-careers-search`. Four Danish
+demos ship disabled. You do **not** need a matching `site:` line below for a CLI to run —
+the categories below map each priority tier to each portal's own flags.
 
-The `site:` query templates in this file are the **WebSearch fallback** — for portals without a CLI, company career pages, or when a CLI fails.
+The `site:` templates under "WebSearch fallback" are for portals with no CLI, a company
+career page not in `ats-careers-search`'s board list, or a CLI that failed at runtime.
 
-**Language scope:** write every query category in every language listed in your CLAUDE.md Languages table (typically 1-2, sometimes more). A posting requiring a language you have *not* declared, as a job condition, is excluded before scoring; a posting requiring a *higher level* than you declared in a language you *do* work in is flagged for your own judgment, not excluded — see `04-job-evaluation.md`'s Language Gate, the single source of truth for this rule. Translate each category's keywords rather than machine-translating word-for-word (e.g. "Frontend Developer" -> "Desarrollador Frontend", not a literal word-for-word translation) if you work in more than one language.
+**Language scope: French only.** CV language is French (see `CLAUDE.md`'s Identity
+section); the profile does not declare a second working language at professional level.
+Queries below are written in French only — do not machine-translate them into English.
 
-## Search Sites
+## Common parameters
 
-Primary (your market's job boards - scaffold one with `/add-portal`):
-- **[YOUR_JOB_BOARD]** - your market's largest general job board
-- **linkedin.com/jobs** - LinkedIn job listings (filter: [YOUR_COUNTRY] / [YOUR_CITY]); also covered by `linkedin-search` CLI
-- **[YOUR_INDUSTRY_JOB_BOARD]** - a niche/industry board for your field (optional)
-- **[YOUR_ADDITIONAL_JOB_BOARD]** - another major board for your market (optional)
+Every category below combines with the same location and contract filters, mapped per
+source:
 
-Secondary (company career pages via Google):
-- Direct Google searches with `site:` filters for known target companies
+| Parameter | Value | France Travail | APEC | Adzuna | freehire | LinkedIn | ats-careers |
+|---|---|---|---|---|---|---|---|
+| Lieu | Bordeaux, 30 km | `--location 33063 --distance 30` | `--departement 33` (pas de rayon, tout le département) | `--location Bordeaux --distance 30` | `--city Bordeaux` (facette, pas de rayon) | `--location "Bordeaux, France"` | `--location Bordeaux` |
+| Contrat | CDI | `--contract CDI` | `--contract cdi` | `--contract cdi` (alias `permanent`) | pas de filtre contrat dédié — filtrer côté résultats | pas de filtre contrat dédié — filtrer côté résultats | pas de filtre — filtrer côté résultats |
+| Fraîcheur | 14 jours | `--jobage 14` | **aucun filtre — l'APEC n'expose pas de date de fraîcheur en recherche**, filtrer côté résultats sur `date` | `--jobage 14` | `--jobage 14` | `--jobage 14` | `--jobage 14` |
+| Code ROME | — | `--rome` **laissé vide, délibérément** — voir la note ci-dessous | n/a | n/a | n/a | n/a | n/a |
+
+**`--rome` reste vide.** Les PME classent mal leurs offres dans le référentiel ROME ; un
+filtre ROME écarte des offres pertinentes sans le signaler. Le ciblage se fait par
+`--query`, jamais par `--rome`.
+
+**Plafond de salaire pour l'APEC :** `--min-salary` n'est **volontairement pas** posé au
+niveau de la recherche. Le plancher de 33 000 € est un deal-breaker évalué par `/rank` et
+`/apply` sur le profil complet de l'offre (voir plus bas), pas un filtre de recherche — une
+offre « A négocier » ou sans salaire affiché serait sinon écartée à tort par la CLI avant
+même d'être vue.
+
+**`ats-careers-search` n'a pas de liste d'entreprises configurée** (`cli/boards.json`
+absent, gitignored par design). Tant qu'aucune entreprise n'y est ajoutée, ce portail
+retourne une liste vide et sort en code 0 — ce n'est pas une panne, `/scrape` doit le
+signaler comme « 0 résultat, aucune board configurée » et continuer.
 
 ## Query Categories
 
-Queries are grouped by priority. Write **each category in every language from your Languages table** (see Language scope above). Combine each query with your location terms (e.g. your city, region, or metro area) where the site supports it.
+Ordre de priorité fixé par le positionnement (`CLAUDE.md` § Positioning) : développement
+web d'abord, IA appliquée ensuite, test automation en filet de sécurité — jamais en tête.
 
-**Organize by function, not job title.** The same underlying work carries different titles across companies and markets (a "Data Scientist" role at one employer may be posted as "Insights Analyst" or "Data Consultant" at another). Name each priority category after the function it covers, and list several plausible job titles as query variants within that category rather than betting an entire priority tier on one exact title string.
+### Priorité 1 — Développement web
 
-### Priority 1: [YOUR_PRIMARY_ROLE_TYPE]
-
-These match your strongest and most desired career direction.
-
-```
-site:[YOUR_JOB_BOARD] "[YOUR_PRIMARY_JOB_TITLE_1]" [YOUR_CITY]
-site:[YOUR_JOB_BOARD] "[YOUR_PRIMARY_JOB_TITLE_2]" [YOUR_CITY]
-site:[YOUR_JOB_BOARD] "[YOUR_KEY_SKILL]" [YOUR_CITY]
-site:linkedin.com/jobs "[YOUR_PRIMARY_JOB_TITLE_1]" [YOUR_COUNTRY]
-```
-
-### Priority 2: [YOUR_DOMAIN_EXPERTISE]
-
-These match your domain expertise.
+Mots-clés : `développeur web`, `développeur full stack`, `développeur back-end`,
+`développeur front-end`, `développeur JavaScript`, `développeur Python`, `développeur
+Java`, `React`, `Vue.js`, `Node.js`, `TypeScript`, `Symfony`
 
 ```
-site:[YOUR_JOB_BOARD] [YOUR_DOMAIN_KEYWORD_1] [YOUR_CITY] OR [YOUR_REGION]
-site:[YOUR_JOB_BOARD] [YOUR_DOMAIN_KEYWORD_2] [YOUR_COUNTRY]
-site:linkedin.com/jobs [YOUR_DOMAIN_KEYWORD_1] [YOUR_CITY] [YOUR_COUNTRY]
+# francetravail-search
+bun run .agents/skills/francetravail-search/cli/src/cli.ts search \
+  -q "développeur web,développeur full stack" -l 33063 --distance 30 --contract CDI --jobage 14 --limit 50
+bun run .agents/skills/francetravail-search/cli/src/cli.ts search \
+  -q "React,Vue.js,Node.js" -l 33063 --distance 30 --contract CDI --jobage 14 --limit 50
+bun run .agents/skills/francetravail-search/cli/src/cli.ts search \
+  -q "développeur Java,Symfony" -l 33063 --distance 30 --contract CDI --jobage 14 --limit 50
+
+# apec-search
+bun run .agents/skills/apec-search/cli/src/cli.ts search \
+  -q "développeur web" -d 33 --contract cdi --limit 50
+
+# adzuna-search
+bun run .agents/skills/adzuna-search/cli/src/cli.ts search \
+  -q "développeur full stack" -l Bordeaux --distance 30 --contract cdi --jobage 14 --limit 50
+
+# freehire-search
+bun run .agents/skills/freehire-search/cli/src/cli.ts search \
+  -q "développeur" --city Bordeaux --category backend,frontend,fullstack --jobage 14 --limit 25 --no-description
+
+# linkedin-search
+bun run .agents/skills/linkedin-search/cli/src/cli.ts search \
+  -q "développeur full stack" -l "Bordeaux, France" --jobage 14 --limit 25
+
+# ats-careers-search (une fois boards.json peuplé)
+bun run .agents/skills/ats-careers-search/cli/src/cli.ts search \
+  -q "développeur" -l Bordeaux --jobage 14
 ```
 
-### Priority 3: [YOUR_ADJACENT_ROLE_TYPE]
+### Priorité 2 — Développement IA / IA appliquée
 
-Adjacent roles you could pivot into.
-
-```
-site:[YOUR_JOB_BOARD] "[YOUR_ADJACENT_TITLE_1]" [YOUR_KEY_SKILL] [YOUR_CITY]
-site:[YOUR_JOB_BOARD] "[YOUR_ADJACENT_TITLE_2]" [YOUR_KEY_SKILL] [YOUR_CITY]
-```
-
-### Priority 4: Broader Technical / Consulting
-
-Wider net for general technical roles.
+Mots-clés : `développeur IA`, `ingénieur IA`, `IA générative`, `LLM`, `intégration API
+IA`, `agents IA`, `MLOps`, `data engineer`
 
 ```
-site:[YOUR_JOB_BOARD] [YOUR_KEY_SKILL] developer [YOUR_CITY]
-site:linkedin.com/jobs "[YOUR_KEY_SKILL] developer" [YOUR_CITY]
-site:[YOUR_JOB_BOARD] "technical consultant" [YOUR_DOMAIN] [YOUR_CITY]
+bun run .agents/skills/francetravail-search/cli/src/cli.ts search \
+  -q "développeur IA,ingénieur IA" -l 33063 --distance 30 --contract CDI --jobage 14 --limit 50
+bun run .agents/skills/francetravail-search/cli/src/cli.ts search \
+  -q "IA générative,LLM" -l 33063 --distance 30 --contract CDI --jobage 14 --limit 50
+bun run .agents/skills/francetravail-search/cli/src/cli.ts search \
+  -q "MLOps,data engineer" -l 33063 --distance 30 --contract CDI --jobage 14 --limit 50
+
+bun run .agents/skills/apec-search/cli/src/cli.ts search \
+  -q "intelligence artificielle" -d 33 --contract cdi --limit 50
+
+bun run .agents/skills/adzuna-search/cli/src/cli.ts search \
+  -q "développeur IA,LLM" -l Bordeaux --distance 30 --contract cdi --jobage 14 --limit 50
+
+bun run .agents/skills/freehire-search/cli/src/cli.ts search \
+  -q "IA,machine learning" --city Bordeaux --category ml_ai --jobage 14 --limit 25 --no-description
+
+bun run .agents/skills/linkedin-search/cli/src/cli.ts search \
+  -q "développeur IA" -l "Bordeaux, France" --jobage 14 --limit 25
+
+bun run .agents/skills/ats-careers-search/cli/src/cli.ts search \
+  -q "IA,machine learning" -l Bordeaux --jobage 14
 ```
+
+### Priorité 3 — QA / Test automation (filet de sécurité, jamais en tête)
+
+**Ne jamais laisser cette catégorie tourner seule ni en premier.** Elle existe pour ne pas
+perdre les offres où l'autonomie de test — la preuve la plus forte du profil — est le
+critère de recherche de l'employeur, pas pour orienter la recherche vers du QA pur. Voir
+`CLAUDE.md` § Positioning : « l'automatisation des tests est la preuve, jamais le titre ».
+
+Mots-clés : `développeur QA`, `ingénieur test`, `SDET`, `test automatisé`,
+`automatisation des tests`, `Robot Framework`, `Selenium`, `Cypress`, `Playwright`
+
+```
+bun run .agents/skills/francetravail-search/cli/src/cli.ts search \
+  -q "développeur QA,ingénieur test" -l 33063 --distance 30 --contract CDI --jobage 14 --limit 50
+bun run .agents/skills/francetravail-search/cli/src/cli.ts search \
+  -q "test automatisé,automatisation des tests" -l 33063 --distance 30 --contract CDI --jobage 14 --limit 50
+
+bun run .agents/skills/apec-search/cli/src/cli.ts search \
+  -q "ingénieur test,SDET" -d 33 --contract cdi --limit 50
+
+bun run .agents/skills/adzuna-search/cli/src/cli.ts search \
+  -q "test automatisé,Selenium" -l Bordeaux --distance 30 --contract cdi --jobage 14 --limit 50
+
+bun run .agents/skills/freehire-search/cli/src/cli.ts search \
+  -q "QA,test automation" --city Bordeaux --category qa --jobage 14 --limit 25 --no-description
+
+bun run .agents/skills/linkedin-search/cli/src/cli.ts search \
+  -q "ingénieur test automatisé" -l "Bordeaux, France" --jobage 14 --limit 25
+
+bun run .agents/skills/ats-careers-search/cli/src/cli.ts search \
+  -q "QA,test" -l Bordeaux --jobage 14
+```
+
+## WebSearch fallback
+
+Pour tout portail sans CLI, une entreprise absente de `ats-careers-search`'s
+`boards.json`, ou une CLI qui échoue à l'exécution. Requêtes de la forme :
+
+```
+site:welcometothejungle.com "développeur full stack" Bordeaux
+site:hellowork.com "développeur web" Bordeaux
+"développeur" Bordeaux CDI -stage -alternance site:linkedin.com/jobs
+```
+
+Vérifier `robots.txt` et les CGU de tout site nouvellement ciblé avant d'y lancer des
+requêtes répétées — voir `docs/sources-emploi.md` pour les sites déjà exclus
+(Welcome to the Jungle, HelloWork, Talent.com : interdits par `robots.txt` ; Indeed :
+refus documenté) et ne pas les recibler malgré leur présence dans cet exemple générique.
 
 ## Location Filter
 
-When evaluating results, verify the job location is within reasonable commute distance from your home. Define acceptable areas:
-- [YOUR_CITY] and surrounding areas
-- [ACCEPTABLE_AREA_1]
-- [ACCEPTABLE_AREA_2]
-- [BORDERLINE_AREA] (borderline - ~X min by transit)
-- [TOO_FAR_AREA] (too far)
+- **Bordeaux et périphérie immédiate** — idéal, aucune contrainte
+- **Métropole bordelaise (Mérignac, Pessac, Bègles, Talence, Le Bouscat, Cenon,
+  Gradignan...)** — acceptable
+- **Reste de la Gironde à moins de 45 min sans télétravail** — limite, à évaluer offre par
+  offre selon la desserte réelle
+- **Au-delà de 45 min sans option télétravail** — exclu (deal-breaker, `CLAUDE.md`)
+- **Toute localisation, si télétravail total ou partiel proposé** — acceptable quelle que
+  soit la distance
 
 ## Language Filter
 
-Your working languages and levels are in CLAUDE.md's Languages table. When filtering scraped results, apply `04-job-evaluation.md`'s Language Gate: a posting requiring a language you haven't declared at all is excluded; a posting requiring a higher level than you declared in a language you do work in is not excluded, flag it clearly instead (see `job-scraper/SKILL.md`'s Step 3 "Quick Fit Assessment" for how the flag surfaces in `/scrape` output). Postings simply *written* in a language you don't work in, that don't require it on the job, are fine.
+CV et candidature en français uniquement. Une offre exigeant un niveau d'anglais
+professionnel ou plus dans le poste lui-même (pas seulement "environnement
+international") doit être signalée pour jugement — voir `04-job-evaluation.md`'s Language
+Gate — mais n'est pas exclue d'office : le profil indique un anglais "professional working
+proficiency".
 
 ## Date Filter
 
-Only include jobs posted within the last 14 days, or with an application deadline that has not yet passed. If a posting date cannot be determined, include it but flag as "date unknown".
+14 jours par défaut sur toutes les sources qui le supportent (voir tableau ci-dessus). Une
+offre sans date déterminable est incluse et signalée "date inconnue" — sauf
+`ats-careers-search`, dont la CLI exclut déjà côté client toute offre sans date.
+
+## Deal-breakers appliqués après la recherche (par `/rank` et `/apply`, jamais par les CLI)
+
+Ces critères ne sont **jamais** posés comme filtre de requête — ils dépendent du contenu
+complet de l'offre, que seul `/rank`/`/apply` lit :
+
+- **Plancher salarial 33 000 € brut annuel** — deal-breaker automatique. Seule l'APEC
+  peut parfois l'évaluer avant lecture complète (`salaireTexte` en recherche) ; sur les
+  autres sources, l'offre doit être ouverte.
+- **Pas de CDD, pas d'intérim** — deal-breaker automatique.
+- **Pas de trajet > 45 min sans télétravail** — deal-breaker automatique (voir Location
+  Filter ci-dessus).
+- **Pas d'astreinte de nuit** — deal-breaker automatique.
+- **Signaux négatifs sur l'autonomie mal cadrée** : "seul sur ton périmètre", "tu seras LE
+  référent", "création de poste", "tu structureras la pratique de zéro", "premier profil
+  QA de l'équipe" — pénalisent le score, sans exclusion automatique (`04-job-evaluation.md`
+  § Autonomie).
+- **Signaux positifs** : équipe constituée, mentorat, revue de code, pair programming,
+  onboarding structuré, "tu rejoins une squad de N développeurs" — valorisent le score.
 
 ## Adapting Queries
 
-If the user specifies a focus area, select queries from the matching category and also generate 2-3 custom queries for that focus. For example:
-- "/scrape [focus_area]" -> relevant category queries + custom focus-specific queries
+Si l'utilisateur précise un domaine (`/scrape data science`), sélectionner les requêtes de
+la catégorie correspondante et générer 2-3 requêtes personnalisées supplémentaires pour ce
+domaine, en respectant l'ordre de priorité ci-dessus.
