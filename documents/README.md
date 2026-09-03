@@ -120,7 +120,11 @@ You can maintain these folders by hand, or let the **`/outcome`** command do it:
 **Subfolder naming:** `<company>_<role>` — lowercase, underscores for spaces.
 Every character that is not a letter, digit or underscore is dropped (so `Novo Nordisk A/S`
 becomes `novo_nordisk_as`), runs of underscores collapse to one, and leading and trailing
-underscores are trimmed. If the derived name is empty, stop and ask the user for a company or
+underscores are trimmed. **"Letter" means any Unicode letter, not just A-Z**: `Ørsted A/S`
+gives `ørsted_as` and `Développeur` gives `développeur`, accents intact. Read as ASCII-only
+the rule mangles every accented French role name into `d_veloppeur`, and two roles
+differing only by an accent collide into one folder — silently overwriting an earlier
+application's archive. If the derived name is empty, stop and ask the user for a company or
 role containing at least one letter or digit; do not create a file or directory. Every non-empty
 result is therefore a single path component whatever the posting contains.
 
