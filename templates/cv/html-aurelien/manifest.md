@@ -129,10 +129,12 @@ est une pratique normale de CV, pas une divulgation.
   balisage cassé et rend quand même : un rendu propre ne prouve rien. Écrire
   `&amp;` (les libellés « IA &amp; LLM » et « Méthodes &amp; outils » en
   dépendent) et `&lt;`.
-- **La police vient de Google Fonts** (`fonts.googleapis.com`), pas d'un
-  `@font-face` local. Sans réseau au moment du rendu, Chromium retombe sur une
-  sans-serif système et **la mise en page change sans erreur**. À rendre en
-  ligne, ou à embarquer en base64 si ça devient un problème.
+- **La police Montserrat est embarquée en base64** (`@font-face` local, sous-jeu
+  latin uniquement, poids 300/400/500/600/700, ~93 Ko bruts / ~125 Ko en
+  base64). Le rendu ne dépend plus du réseau ni de `fonts.googleapis.com`.
+  Vérifié le 2026-09-04 par rendu réseau coupé. Si la police est un jour
+  remplacée, refaire le même embarquement plutôt que de repasser par un
+  `<link>` externe.
 - **`hyphens:none` est délibéré.** Une césure insère un caractère invisible qui
   détruit le mot-clé à l'extraction sans rien changer au rendu.
   `tools/verify_pdf.py` refuse tout PDF qui en contient.
