@@ -375,7 +375,7 @@ que la règle 6 interdit sans réserve. **Je ne me suis pas acharné, comme dema
 
 ---
 
-## 9. Indeed — **refus documenté, ne plus reposer la question**
+## 9. Indeed — **DÉCISION FERMÉE, ne plus reposer la question**
 
 Tu le savais déjà ; je le consigne pour que la question soit close.
 
@@ -389,6 +389,13 @@ Tu le savais déjà ; je le consigne pour que la question soit close.
   `robots.txt`.
 
 **Rien n'est implémenté. Aucune tentative n'a été faite.**
+
+**Décision définitive, au même titre qu'Ashby** (exclu alors que son endpoint
+fonctionnait, uniquement à cause de son `robots.txt`) : pas de clé API publique
+(accès partenaires uniquement), scraping interdit par les CGU, et contourner la
+protection anti-bot demanderait de la falsification d'empreinte ou un service
+payant de déblocage. **Ne pas réévaluer au motif qu'Indeed est une grosse
+source — le volume ne change pas le statut — et ne plus reposer la question.**
 
 ---
 
