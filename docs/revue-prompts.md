@@ -1,6 +1,8 @@
 # Revue des prompts — incohérences relevées
 
-**LOT 4 du chantier de nuit. Rien n'est corrigé ici : c'est une liste.**
+**LOT 4 du chantier de nuit du 2026-09-02. Statut mis à jour le 2026-09-04 : la
+liste d'origine ne contenait rien de corrigé — six points le sont maintenant,
+marqués ✅ avec le commit. Le reste (B3, C1-C4, D1, D3) est toujours ouvert.**
 
 Passage en revue de `CLAUDE.md`, `.claude/commands/*.md`, les fichiers
 `0X-*.md` et `job-scraper/SKILL.md` après les phases 2, 4, 5 et le chantier de
@@ -11,7 +13,7 @@ décision d'abord, la cosmétique ensuite.
 
 ## A. Ce qui casserait quelque chose
 
-### A1. Sept prompts nomment encore des fichiers `.tex` que le dépôt ne contient plus
+### A1. ✅ CORRIGÉ (`ae1c9b1`) — Sept prompts nommaient encore des fichiers `.tex` que le dépôt ne contient plus
 
 Le garde `test_prompts_carry_no_latex_instructions` cherche
 `lualatex|xelatex|pdflatex|moderncv|cover\.cls|\\cventry|\\lettercontent`. Il ne
@@ -40,10 +42,23 @@ regarde pas — après l'envoi.
 fichier n'existe plus (c'est `main_example.html`). Un audit dont une source est
 absente ne dit pas qu'il est incomplet, il valide simplement moins.
 
-**Suggestion de correction** : renommer en `.html` partout, et **étendre le
-garde** à `main_example\.tex|cv_draft\.tex|cover_letter\.tex`.
+**Correction appliquée.** Renommé en `.html` partout. Le garde a été élargi bien
+au-delà de la suggestion d'origine : `LATEX_FILENAMES` couvre désormais les
+extensions et les motifs de chemin (`cv/main_*.tex`, `cv_draft.tex`, …), pas
+seulement les trois littéraux proposés ici, et un test prouve qu'il se déclenche
+sur la déclaration d'origine plutôt que de simplement passer sur des fichiers
+déjà corrects. Il a immédiatement trouvé une huitième occurrence que cette
+revue n'avait pas listée (`MISSION.md:230`).
 
-### A2. `reset.md` affirme que `cv/main_example.tex` est hors du scope `profile`
+**Trouvaille en creusant A1, plus grave que ce qui est décrit ici.** `.gitignore`
+négociait encore `!cv/main_example.tex`, donc la règle `cv/main_*.*` ignorait
+silencieusement `cv/main_example.html` — le fichier n'avait **jamais été
+committé**. La phrase « un audit dont une source est absente valide simplement
+moins », écrite plus bas dans ce document à propos d'un fichier mal nommé,
+s'appliquait en réalité à un fichier absent d'un clone frais. Corrigé dans le
+même commit.
+
+### A2. ✅ CORRIGÉ (`ae1c9b1`) — `reset.md` affirmait que `cv/main_example.tex` était hors du scope `profile`
 
 Lignes 81 et 269. Le fichier a changé de nom **et** de rôle : `main_example.html`
 est désormais explicitement l'une des trois sources de l'audit anti-fabrication.
@@ -51,7 +66,10 @@ Un utilisateur suivant `/reset` croirait avoir effacé ses données personnelles
 alors qu'elles restent dans un fichier au nom différent de celui qu'on lui a
 nommé.
 
-### A3. `setup.md` décrit un état des portails qui n'est plus vrai
+**Corrigé** avec le renommage A1 : `reset.md` nomme maintenant `cv/main_example.html`,
+qui est le fichier réel.
+
+### A3. ✅ CORRIGÉ (`ae1c9b1`) — `setup.md` décrivait un état des portails qui n'était plus vrai
 
 Ligne 336 : « The framework ships country-agnostic search CLIs
 (`linkedin-search`, `freehire-search`, enabled by default) plus Danish portal
@@ -64,18 +82,20 @@ worked examples (four Danish portals plus … `linkedin-search` and
 `freehire-search`) » — `francetravail-search` est le meilleur exemple disponible
 d'API JSON officielle et n'est pas cité.
 
-### A4. La description du skill `job-scraper` ne mentionne pas la source principale
+### A4. ✅ CORRIGÉ (`ae1c9b1`) — La description du skill `job-scraper` ne mentionnait pas la source principale
 
 `job-scraper/SKILL.md` ligne 4 : « via installed portal-search CLIs (LinkedIn,
 local job boards, and any skills added with /add-portal) ». C'est la description
 que l'agent lit pour décider d'invoquer le skill. France Travail — qui fournit
 l'essentiel du volume — n'y figure pas.
 
+**Corrigé** : la description cite France Travail en tête, avant LinkedIn.
+
 ---
 
 ## B. Contradictions internes
 
-### B1. `MISSION.md` phase 1 fige un compte de portails désormais faux
+### B1. ✅ CORRIGÉ (`ae1c9b1`) — `MISSION.md` phase 1 figeait un compte de portails désormais faux
 
 Ligne 29 : « `/scrape health` doit lister 4 portails désactivés et 2 actifs ».
 Il y a maintenant **7 portails installés** : 4 désactivés (danois) + 1 désactivé
@@ -83,7 +103,10 @@ Il y a maintenant **7 portails installés** : 4 désactivés (danois) + 1 désac
 ats-careers-search actif mais non configuré. Le critère d'acceptation de la
 phase 1 ne peut plus être satisfait littéralement.
 
-### B2. `apply.md` contient une instruction auto-référentielle un peu bancale
+**Corrigé** : le critère renvoie maintenant vers `docs/sources-emploi.md` pour l'inventaire
+courant plutôt que de figer un compte destiné à devenir faux à chaque skill ajouté.
+
+### B2. Non corrigé, désormais un vrai filet — `apply.md` contient une instruction auto-référentielle
 
 Ligne 71 : « **This repository no longer has a LaTeX toolchain** — if you ever
 find a `.tex` instruction in these prompts, it is a leftover and the
@@ -91,6 +114,10 @@ find a `.tex` instruction in these prompts, it is a leftover and the
 comme un pansement : elle demande à l'agent de compenser au vol les incohérences
 listées en A1 plutôt que de les corriger. Elle est utile en filet, mais elle ne
 doit pas servir d'excuse pour laisser A1 en place.
+
+**Statut :** A1 étant corrigé, cette ligne n'est plus un pansement sur une plaie ouverte —
+c'est un filet de sécurité légitime contre une régression future. Laissée telle quelle,
+volontairement.
 
 ### B3. Deux tableaux de bord coexistent sans que rien ne dise lequel utiliser
 
@@ -145,9 +172,10 @@ emprunté. À confirmer : soit on alimente l'outil, soit on retire la mention.
   d'exemple (lignes 42, 61, 76, 99, 108), alors que `.html` est le format actif.
   Sans conséquence — la branche `.html` que j'ai ajoutée est complète — mais les
   exemples mènent par un format que le dépôt n'utilise plus.
-- **D2.** `documents/README.md` conserve `.tex` dans son arborescence d'archive
-  (A1) et devrait aussi accepter `.pdf` à côté du `.html`, puisque c'est le PDF
-  qui est réellement envoyé.
+- **D2.** ✅ CORRIGÉ (`ae1c9b1`) — `documents/README.md` conservait `.tex` dans son
+  arborescence d'archive (A1) et n'acceptait pas `.pdf` à côté du `.html`. Corrigé :
+  l'arborescence liste `cv_draft.html` + `cv_draft.pdf` (« ...and the PDF actually
+  sent »), de même pour la lettre.
 - **D3.** Le titre LinkedIn enregistré dans `CLAUDE.md` — « Développeur Full
   Stack — Automatisation des tests » — mène par le QA, à l'opposé du
   positionnement cible. Déjà signalé en commentaire dans le fichier, Aurélien a
@@ -155,14 +183,21 @@ emprunté. À confirmer : soit on alimente l'outil, soit on retire la mention.
 
 ---
 
-## Ce que je corrigerais en premier
+## Statut au 2026-09-04
 
-**A1 seul justifie une passe**, parce qu'il casse `/outcome` puis `/interview`
-en silence, après l'envoi d'une candidature — le moment où l'on regarde le
-moins. Et il faut **étendre le garde en même temps**, sinon la même dérive
-reviendra : le garde existant a laissé passer sept fichiers parce qu'il cherchait
-des noms de moteurs LaTeX et pas des noms de fichiers.
+**Fait : A1, A2, A3, A4, B1, D2.** Vérifié de bout en bout sur la candidature
+OCTEK : `/apply` → tracker → archive → `/outcome` → `/interview` retrouve
+maintenant les quatre documents (`cv_draft.html/.pdf`, `cover_letter.html/.pdf`).
 
-A3 et A4 ensuite, qui sont deux lignes de description chacun.
+**Toujours ouvert, par ordre d'utilité :**
+- **B3** — les deux tableaux de bord (`/html-report` et `tools/dashboard/`) ne se
+  renvoient toujours pas l'un à l'autre. Deux lignes à écrire quelque part.
+- **C1-C4** — budget de contenu calibré pour deux pages, ordres de section
+  non pertinents, porte d'éligibilité sans objet, outil de benchmark salarial
+  probablement absent. Aucun ne casse rien, tous sont du bruit de prompt.
+- **D1** — `add-template.md` garde `.tex`/`.typ` comme exemples ; sans
+  conséquence, la branche `.html` est complète.
+- **D3** — le titre LinkedIn, laissé à Aurélien par sa propre décision.
 
-Le reste peut attendre.
+Rien dans cette liste ne bloque une candidature ; tout peut attendre une
+prochaine passe de nettoyage de prompts.
