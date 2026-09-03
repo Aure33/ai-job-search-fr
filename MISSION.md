@@ -26,7 +26,9 @@ d'implémentation), **désactive-les** :
   (il l'est normalement à l'étape 1b) et que `/scrape` les ignorera proprement.
 - `linkedin-search` et `freehire-search` restent actifs : ils sont agnostiques du pays.
   Pour LinkedIn, garde le volume bas (usage strictement personnel).
-Test : `/scrape health` doit lister 4 portails désactivés et 2 actifs, sans erreur.
+Test : `/scrape health` doit lister les portails danois comme désactivés et les portails
+agnostiques comme actifs, sans erreur. (Le compte exact a évolué depuis : voir
+`docs/sources-emploi.md` pour l'inventaire courant.)
  
 ---
  
@@ -225,31 +227,49 @@ en dépend.
 ## Phase 5 — Remplacer la chaîne LaTeX par du HTML/CSS → PDF
  
 C'est le second gros chantier. Utilise `/add-template` pour enregistrer **deux** templates
-(CV et lettre de motivation) qui remplacent `cv/main_example.tex` et `cover_letters/cover.cls`.
+(CV et lettre de motivation) en HTML. Ils remplacent la chaîne LaTeX de l'upstream, qui a
+été entièrement retirée du dépôt — plus aucun fichier source LaTeX n'y subsiste, et aucun
+prompt ne doit plus en nommer un (garde : `tests/test_document_guidance.py`).
  
 ### 5.1 Chaîne de compilation
  
 - Source : `.html` + CSS embarqué (fichier unique, autonome, aucune ressource externe —
   polices en `@font-face` locales ou pile système, images en data URI).
-- Rendu PDF : **Chromium headless via Playwright** (`page.pdf({ format: 'A4', printBackground: true })`),
-  avec `weasyprint` en solution de repli si Playwright n'est pas dispo.
+- Rendu PDF : **Chromium headless via Playwright** (`page.pdf({ format: 'A4', printBackground: true })`).
+  **Aucun moteur de repli.** WeasyPrint est explicitement abandonné : son support de
+  flexbox/grid est partiel, un repli silencieux produirait une mise en page différente de
+  celle du navigateur. Si Chromium est indisponible, la génération doit échouer
+  explicitement (`tools/render_pdf.py` sort en code 2 avec la commande d'installation),
+  pas se dégrader.
 - Mise en page imprimable : `@page { size: A4; margin: 15mm; }`, `-webkit-print-color-adjust: exact`,
   et des règles `break-inside: avoid` sur les blocs d'expérience.
-### 5.1bis Mise en page : MONO-COLONNE, non négociable
+### 5.1bis Mise en page : ordre de lecture à l'extraction, non négociable
 
-Le CV actuel est à deux colonnes, et sa couche texte s'extrait **dans le désordre** :
-`pypdf` sort « PROFIL / FORMATION / EXPÉRIENCE PROFESSIONNELLE » d'affilée, puis les
-contenus mélangés entre la colonne latérale et le corps. Un ATS lit exactement ça.
+**L'exigence porte sur l'ORDRE DE LECTURE à l'extraction, pas sur le nombre de colonnes
+visuelles ni sur l'identité graphique du CV.** Formulation initiale trop large, corrigée
+le 2026-09-03 : « mono-colonne » avait été écrit comme un moyen, il a été lu comme la fin.
 
-Le template HTML que la machine remplit est donc **mono-colonne**, sans exception :
-l'ordre du DOM doit être l'ordre de lecture, et l'extraction texte doit ressortir dans
-cet ordre. Pas de `position: absolute`, pas de grille à deux colonnes pour le contenu,
-pas de barre latérale portant de l'information (coordonnées, compétences et langues
-descendent dans le flux principal).
+Ce qui est exigé, et vérifié à chaque génération :
 
-Une version deux colonnes pourra exister séparément pour la remise en main propre, mais
-elle ne sort pas de la chaîne `/apply` et n'est jamais le document envoyé via un
-formulaire de candidature.
+- La couche texte du PDF doit s'extraire **dans l'ordre du document**.
+- Aucun caractère de césure (U+00AD, U+2010, U+2011) ni de remplacement (U+FFFD).
+- Téléphone et e-mail présents en **texte littéral** dans l'extraction.
+
+Ce qui n'est **pas** exigé : une seule colonne visuelle. Une barre latérale est
+acceptable dès lors qu'elle ne perturbe pas l'ordre de peinture CSS — donc pas de
+`position: absolute`/`relative` sur des éléments porteurs de texte, qui les fait basculer
+dans la phase des descendants positionnés (CSS 2.1 annexe E) et les remonte en tête de
+l'extraction.
+
+**Template actif : `cv/CV_Aurelien_Jesson-Daniel.html` — le CV d'Aurélien lui-même**,
+avec des points d'insertion `[PLACEHOLDER]`. Montserrat, palette ardoise/terracotta/pêche,
+photo, barre latérale, six groupes de compétences, centres d'intérêt : tout est conservé.
+Le seul défaut d'extraction mesuré était `position: relative` sur `ul.duties li` ; la puce
+est repeinte en `background-image`, ce qui corrige l'ordre sans toucher au rendu
+(56 pixels sur 891 662, soit 0,0063 %).
+
+**`templates/cv/html-monocolonne/` est CONSERVÉ mais DÉSACTIVÉ — plan B**, à n'activer que
+si un ATS précis se révèle incapable de lire la mise en page d'origine.
 
 ### 5.2 Contraintes de format
  
@@ -275,6 +295,28 @@ Adapte `.claude/commands/apply.md` et
 pour qu'ils décrivent la chaîne HTML au lieu de LaTeX. **Supprime toute instruction LaTeX
 résiduelle** : je ne veux plus voir un `\section{}` dans les prompts.
  
+### 5.4 Corrections de contenu validées (2026-09-03)
+
+Cinq décisions données à l'oral, perdues une fois faute d'avoir été écrites. Elles sont ici
+parce que le fichier fait foi, pas la conversation.
+
+1. **Césure** — `hyphens: none` dans le template de lettre **et** de CV. Une césure
+   silencieuse détruit un mot-clé à l'extraction sans rien changer au rendu.
+   Garde bloquant dans `tools/verify_pdf.py`.
+2. **Véracité OCTEK** — l'affirmation « santé, ferroviaire, industrie » doit être
+   **sourcée** (annonce ou site officiel de l'entreprise) ou **supprimée**. Cas général :
+   toute affirmation sur l'employeur est traçable ou n'est pas écrite.
+3. **Un CV ne s'adresse jamais à l'employeur.** Supprimer « Le double profil développement
+   et test que vous recherchez est exactement mon parcours ». **Aucun « vous », aucun
+   « votre » dans un CV** — cette règle vit dans le manifest du template de CV. Le « vous »
+   appartient à la lettre.
+4. **Carrefour City** — réduit à une ligne, ou supprimé, dans les **CV générés**. Jamais
+   touché dans le fichier source d'Aurélien. Règle de génération dans `apply.md`.
+5. **« Références disponibles sur demande »** — supprimé des CV générés : formule creuse qui
+   consomme une ligne utile.
+
+---
+
 Test : génère un CV et une lettre de démonstration sur une offre réelle trouvée en phase 2,
 compile, ouvre les PDF, et montre-moi le résultat.
  

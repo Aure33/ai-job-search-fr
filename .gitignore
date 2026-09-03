@@ -65,15 +65,18 @@ skills-lock.json
 # Extension-agnostic on the ignore side: a custom template registered via
 # /add-template (e.g. Typst) writes main_<company>_<role>.typ instead of
 # .tex, and it must be ignored just as reliably as the stock LaTeX output.
-# The negations stay .tex-only - the stock example files are always LaTeX,
-# and a wildcard negation (!cv/main_example.*) would also re-include build
-# artifacts like main_example.pdf/.aux.
+# The negation is a single literal path, never a wildcard: !cv/main_example.*
+# would also re-include build artifacts like main_example.pdf and the .txt ATS
+# extraction. It names the .html file since the LaTeX toolchain was removed -
+# while it still said .tex, cv/main_example.html was silently ignored and never
+# committed, even though it is one of the three grounding sources /apply audits
+# drafts against. There is no cover_example counterpart: the letter skeleton
+# lives in templates/cover-letter/, not in cover_letters/.
 cv/main_*.*
-!cv/main_example.tex
+!cv/main_example.html
 cv/*.txt
 cover_letters/cover_*.*
 cover_letters/Cover_*.*
-!cover_letters/cover_example.tex
 
 # documents/ subfolder contents are personal — only README and folder structure are tracked
 documents/cv/**

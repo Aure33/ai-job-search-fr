@@ -1,6 +1,6 @@
 # Custom Templates
 
-This folder holds user-registered templates (LaTeX, Typst, or any other toolchain with a declared compile command), managed by the `/add-template` command. The framework works out of the box with its stock templates (moderncv for CVs, `cover.cls` for cover letters) — this folder only gets content when you register your own.
+This folder holds user-registered templates, managed by the `/add-template` command. **This fork's active templates live here**: the CV and cover-letter skeletons are HTML + embedded CSS, rendered to PDF by headless Chromium (`tools/render_pdf.py`). The LaTeX toolchain the upstream framework shipped with (moderncv, `cover.cls`) has been removed; `/add-template` still accepts any toolchain with a declared compile command.
 
 ## Layout
 
@@ -8,9 +8,9 @@ This folder holds user-registered templates (LaTeX, Typst, or any other toolchai
 templates/
 ├── cv/
 │   └── <template-name>/
-│       ├── template.<ext>  # Profile-agnostic skeleton ([PLACEHOLDER] tokens), e.g. template.tex or template.typ
+│       ├── template.<ext>  # Profile-agnostic skeleton ([PLACEHOLDER] tokens), e.g. template.html
 │       ├── TEMPLATE.md      # Manifest: source extension, compile command, fonts, page limit, style rules, pitfalls
-│       ├── *.cls / *.sty    # Custom class/style files, or Typst packages (if the template needs them)
+│       ├── <companions>     # Any files the toolchain needs (none for the HTML templates: single self-contained file)
 │       └── fonts/           # Bundled font files (if not using system fonts)
 └── cover_letters/
     └── <template-name>/

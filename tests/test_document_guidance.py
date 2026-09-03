@@ -245,6 +245,101 @@ class TestNoResidualLatex(unittest.TestCase):
             "nothing in this repo can render:\n" + "\n".join(offending),
         )
 
+    # Named-file references, which LATEX_MARKERS is blind to. The engine-name
+    # patterns above look for *tools* (`lualatex`, `moderncv`); they matched
+    # nothing in the seven prompts that still named `cv_draft.tex`,
+    # `cover_letter.tex` and the `cv/main_<company>*.tex` lookup - so /outcome
+    # globbed for a pattern no file could match, its own prompt said "skip with
+    # a note", and /interview then had neither CV nor letter to prepare from.
+    # The chain broke after submission, where nobody looks. A guard that
+    # searches for engine names and not for FILE names protects nothing.
+    #
+    # Matches a path or filename with a removed-toolchain extension when it
+    # names something concrete: a repo directory prefix, or one of the
+    # framework's own document filenames. `<company>`/`*` are allowed inside
+    # the stem so the glob forms in the prompts are caught too.
+    LATEX_FILENAMES = re.compile(
+        r"(?:cv|cover_letters?|documents|templates)/[\w<>*.\-]*\.(?:tex|cls|sty)"
+        r"|\b(?:main_example|main_<company>|cv_draft|cover_letter|cover_example|cover)"
+        r"[\w<>*.\-]*\.(?:tex|cls|sty)\b"
+    )
+
+    # Generic mentions of `.tex`/`.typ` as one possible extension among others
+    # are legitimate: /add-template registers a template in ANY toolchain with
+    # a declared compile command, and saying so is not teaching LaTeX. Only
+    # files this repo would actually go looking for are a defect.
+    FILENAME_EXEMPT = (".claude/commands/add-template.md",)
+
+    def _latex_filename_offenders(self, paths):
+        offending = []
+        for path in paths:
+            rel = str(path.relative_to(REPO))
+            if rel in self.FILENAME_EXEMPT:
+                continue
+            for lineno, line in enumerate(
+                path.read_text(encoding="utf-8").splitlines(), 1
+            ):
+                if not self.LATEX_FILENAMES.search(line):
+                    continue
+                if re.search(r"no longer|formerly|replaced|instead of|removed", line, re.I):
+                    continue
+                offending.append(f"{rel}:{lineno}: {line.strip()}")
+        return offending
+
+    def test_prompts_name_no_removed_toolchain_files(self):
+        offending = self._latex_filename_offenders(
+            sorted((REPO / ".claude").rglob("*.md"))
+        )
+        self.assertEqual(
+            offending,
+            [],
+            "prompts still name files with a removed-toolchain extension. These "
+            "fail SILENTLY: a glob that matches nothing reads as 'no draft was "
+            "made', not as a broken path, so /outcome archives nothing and "
+            "/interview later has no submitted document to work from:\n"
+            + "\n".join(offending),
+        )
+
+    def test_repo_docs_name_no_removed_toolchain_files(self):
+        docs = [
+            REPO / "documents" / "README.md",
+            REPO / "templates" / "README.md",
+            REPO / "MISSION.md",
+        ]
+        offending = self._latex_filename_offenders([p for p in docs if p.exists()])
+        self.assertEqual(
+            offending,
+            [],
+            "repo docs still describe an archive or template layout built on the "
+            "removed toolchain:\n" + "\n".join(offending),
+        )
+
+    def test_gitignore_negations_name_files_that_exist(self):
+        """A negation for a path that cannot exist re-includes nothing.
+
+        Found the hard way: while `.gitignore` still said
+        `!cv/main_example.tex`, the broad `cv/main_*.*` rule silently ignored
+        `cv/main_example.html` - so the master CV, one of the three sources
+        /apply grounds every factual claim against, was never committed and is
+        absent from a fresh clone. The audit does not announce a missing
+        source; it just validates less.
+        """
+        gitignore = (REPO / ".gitignore").read_text(encoding="utf-8")
+        missing = []
+        for line in gitignore.splitlines():
+            line = line.strip()
+            if not line.startswith("!") or any(c in line for c in "*?["):
+                continue
+            if not (REPO / line[1:]).exists():
+                missing.append(line)
+        self.assertEqual(
+            missing,
+            [],
+            "these .gitignore negations name paths that do not exist, so they "
+            "re-include nothing and the broad rule above them still applies: "
+            f"{missing}",
+        )
+
     def test_no_latex_sources_are_tracked(self):
         stragglers = sorted(
             str(p.relative_to(REPO))

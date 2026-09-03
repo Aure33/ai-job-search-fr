@@ -17,8 +17,10 @@ documents/
 ├── applications/                # Past job applications
 │   └── <company>_<role>/
 │       ├── job_posting.md       # The original job posting (written by /apply, or pasted)
-│       ├── cover_letter.tex     # The cover letter you submitted
-│       ├── cv_draft.tex         # The CV variant you submitted
+│       ├── cover_letter.html    # The cover letter you submitted (source)
+│       ├── cover_letter.pdf     # ...and the PDF actually sent
+│       ├── cv_draft.html        # The CV variant you submitted (source)
+│       ├── cv_draft.pdf         # ...and the PDF actually sent
 │       └── outcome.md           # Result + notes (fill in after hearing back)
 └── README.md                    # This file
 ```
@@ -29,7 +31,7 @@ documents/
 
 Your master CV — the most complete, unedited version of your professional record.
 
-**Supported formats:** `.pdf`, `.tex`
+**Supported formats:** `.pdf`, `.html`
 
 **What `/setup` extracts:**
 - Work experience (titles, companies, dates, bullet points)
@@ -134,9 +136,9 @@ applications/
 
 **`job_posting.md`** — The full job posting text, written by `/apply`, or paste it here. Used by `/setup` to infer which skills and role types you have targeted, and to calibrate `04-job-evaluation.md`.
 
-**`cover_letter.tex`** — The cover letter you actually submitted. Used to extract writing style patterns and structure for `06-cover-letter-templates.md`.
+**`cover_letter.html`** (with `cover_letter.pdf` beside it) — The cover letter you actually submitted. Used to extract writing style patterns and structure for `06-cover-letter-templates.md`.
 
-**`cv_draft.tex`** — The CV variant you submitted. Used to extract profile statement styles for `05-cv-templates.md`.
+**`cv_draft.html`** (with `cv_draft.pdf` beside it) — The CV variant you submitted. Used to extract profile statement styles for `05-cv-templates.md`.
 
 **`outcome.md`** — Fill this in after the application resolves. Format:
 
@@ -176,7 +178,7 @@ Application folders may also contain **`interview_prep_<stage>.md`** files writt
 | Format | Readable by `/setup` | Notes |
 |--------|--------------------------|-------|
 | `.pdf` | Yes | Parsed directly with the Read tool |
-| `.tex` | Yes | LaTeX source — structure and content both readable |
+| `.html` | Yes | The active template format — structure and content both readable |
 | `.md` | Yes | Plain text |
 | `.txt` | Yes | Plain text |
 | `.docx` | No | Convert to PDF before placing here |
