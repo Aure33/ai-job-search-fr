@@ -134,7 +134,7 @@ Swept <S> previously ranked entries (<E> newly expired, <C> closing soon).
 
 ### Why these ranked highest
 **1. <Title> at <Company> (78)** - [2-3 strength bullets and the honest gap, from the agent's findings]
-[repeat for each shortlisted job. A `partial_description` job adds one line: "📄 Scored from a 283-character excerpt, not the full posting — open <URL> before drafting an application."]
+[repeat for each shortlisted job. A `partial_description` job adds one line: "📄 Partial description — description à récupérer manuellement: scored from a 283-character excerpt, not the full posting — open <URL> before drafting an application."]
 
 ### Closing soon
 | Deadline | Title | Company | URL |

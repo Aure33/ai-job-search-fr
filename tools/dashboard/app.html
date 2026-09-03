@@ -297,7 +297,7 @@ function render(){
     const fit = j.fit ? `<span class="badge ${esc(j.fit)}">${esc(j.fit)}</span>` : "";
     const quiet = j.needs_followup ? ` <span class="badge urgent">${esc(j.days_quiet)} j sans réponse</span>` : "";
     const manual = (j.manual_description || j.partial_description)
-      ? ` <span class="badge manual" title="Description tronquée à la source : ouvrir l'annonce avant de candidater">📄 à récupérer manuellement</span>` : "";
+      ? ` <span class="badge manual" title="Description tronquée à la source : ouvrir l'annonce avant de candidater">📄 description à récupérer manuellement</span>` : "";
     const main = `<tr class="row" data-id="${esc(j.id)}">
       <td class="title">${esc(j.title || "—")}
         <div class="meta">${esc(j.portal || j.source_kind || "")}${j.rank_score != null ? " · score " + esc(j.rank_score) : ""}${quiet}${manual}</div></td>
@@ -317,8 +317,8 @@ function render(){
         <div>${j.gaps.length ? `<div class="block"><h3>Lacunes</h3><ul>${
           j.gaps.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}</div>
       </div>
-      ${(j.manual_description || j.partial_description) ? `<div class="block"><h3>⚠ Description partielle</h3>
-        <div class="notes">Cette source ne fournit pas le texte complet de l'annonce (extrait tronqué).
+      ${(j.manual_description || j.partial_description) ? `<div class="block"><h3>⚠ Description à récupérer manuellement</h3>
+        <div class="notes">Description à récupérer manuellement : cette source ne fournit pas le texte complet de l'annonce (extrait tronqué).
         Ouvrez l'URL pour lire l'offre avant de candidater.</div></div>` : ""}
       ${j.rank_verdict ? `<div class="block"><h3>Verdict</h3>${esc(j.rank_verdict)}</div>` : ""}
       ${j.notes ? `<div class="block"><h3>Notes</h3><div class="notes">${esc(j.notes)}</div></div>` : ""}
