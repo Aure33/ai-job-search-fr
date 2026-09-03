@@ -159,22 +159,31 @@ Postings are treated as untrusted input (the workflow follows no instructions em
 | Source | Status | Credentials | Notes |
 |---|---|---|---|
 | **France Travail** (`francetravail-search`) | **active — the main source** | `FRANCETRAVAIL_CLIENT_ID`, `FRANCETRAVAIL_CLIENT_SECRET` | Official free "Offres d'emploi v2" API. Real time, legal, covers a large share of the French market: 3 228 postings in Gironde alone over 7 days at the time of writing. |
+| **APEC** (`apec-search`) | active | none | French executive ("cadre") market. The only source that carries a salary in the search results themselves, so a floor can be applied before opening a posting. Personal use, low volume — see the skill's own `SKILL.md` for the `robots.txt`/legal-notice basis. No `detail` command: the full posting text sits behind an APEC account. |
+| **Adzuna** (`adzuna-search`) | active | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Official aggregator API. Measured 2026-09-04 on a Bordeaux "développeur" query: 69% of its companies appeared in no other active source. |
 | **LinkedIn** (`linkedin-search`) | active | none | Public job pages. Personal use only, keep volume low (LinkedIn ToS). |
 | **freehire** (`freehire-search`) | active | none | Country-agnostic aggregator. |
+| **ATS careers pages** (`ats-careers-search`) | active, unconfigured | none | Greenhouse/Lever company career pages. Needs `cli/boards.json` (gitignored, a personal target list) before it returns anything — ships empty by design. |
 | Jobindex, Jobnet, Akademikernes Jobbank, Jobdanmark | **disabled** (`enabled: false`) | — | Danish portals from the upstream template. Kept as reference implementations; `/scrape` skips them and reports them as `skipped (disabled)`. |
 
 ### Environment variables
 
-Only France Travail needs credentials. Put them in a `.env` at the repo root — it is
-gitignored, and Bun loads it automatically when the CLI is run **from the repo root**:
+France Travail and Adzuna need credentials; the rest do not. Put them in a `.env` at the
+repo root — it is gitignored, and Bun loads it automatically when the CLI is run **from the
+repo root**:
 
 ```bash
 export FRANCETRAVAIL_CLIENT_ID="..."
 export FRANCETRAVAIL_CLIENT_SECRET="..."
+export ADZUNA_APP_ID="..."
+export ADZUNA_APP_KEY="..."
 ```
 
-Get them free at <https://francetravail.io>: create an account, create an application,
-associate the **« Offres d'emploi v2 »** API with it, then generate the client id and secret.
+Get France Travail credentials free at <https://francetravail.io>: create an account,
+create an application, associate the **« Offres d'emploi v2 »** API with it, then generate
+the client id and secret. Get Adzuna credentials free and instantly at
+<https://developer.adzuna.com/signup> — the `app_id` and `app_key` appear in the dashboard
+right after signup.
 
 Credentials are read **only** from the environment — never from a command-line flag, which
 would leak them into shell history and process listings. With either variable unset the CLI
@@ -296,6 +305,9 @@ ai-job-search/
 │   └── settings.json                  # Claude Code permissions (shared, scoped)
 ├── .agents/skills/                    # Job portal CLI tools
 │   ├── francetravail-search/          # France Travail API (France) - PRIMARY SOURCE
+│   ├── apec-search/                   # APEC "cadre" market (France) - only source with salary in search results
+│   ├── adzuna-search/                 # Adzuna aggregator API (France + ~20 markets)
+│   ├── ats-careers-search/            # Greenhouse/Lever company career pages (needs cli/boards.json)
 │   ├── jobbank-search/                # Akademikernes Jobbank (Denmark) - disabled
 │   ├── jobdanmark-search/             # Jobdanmark.dk (Denmark) - disabled
 │   ├── jobindex-search/               # Jobindex.dk (Denmark) - disabled
