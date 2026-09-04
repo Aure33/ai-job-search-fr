@@ -1,4 +1,4 @@
-# ENVOI — 6 candidatures drafted, rien envoyé
+# ENVOI — 10 candidatures drafted, rien envoyé
 
 Ordre de priorité : employeurs nommés d'abord (par score), puis cabinets.
 Enregistrer chaque envoi avec `/outcome` avant toute nouvelle candidature.
@@ -43,6 +43,28 @@ Adzuna est abandonné (tracker : `dropped`, fichiers supprimés).
 - Destinataire nommé : Mme Virginie Broncy + M. Cédric Maulard (la lettre leur est adressée)
 - PDF à joindre : `cv/main_mercato_developpeur_web.pdf` + `cover_letters/cover_mercato_developpeur_web.pdf`
 
+## 7. Scaleway — AI Engineer — score 72
+- Canal : via l'annonce LinkedIn https://www.linkedin.com/jobs/view/4459939891 (Easy Apply ou redirection employeur à vérifier à l'envoi)
+- Destinataire nommé : —
+- PDF à joindre : `cv/main_scaleway_ai-engineer.pdf` + `cover_letters/cover_scaleway_ai-engineer.pdf`
+- Note : lettre rédigée en anglais (posting en anglais) ; gaps GenAI-prod/LangChain/Docker assumés dans la lettre.
+
+## 8. Davidson consulting — Développeur Fullstack .NET/ANGULAR H/F — score 71
+- Canal : via l'annonce LinkedIn https://www.linkedin.com/jobs/view/3959023672 (Easy Apply ou redirection employeur à vérifier à l'envoi)
+- Destinataire nommé : —
+- PDF à joindre : `cv/main_davidson_fullstack-dotnet-angular.pdf` + `cover_letters/cover_davidson_fullstack-dotnet-angular.pdf`
+- Note : claim B Corp « Best for the World 2022 catégorie collaborateurs » à re-vérifier avant envoi (signalé par la review).
+
+## 9. NEXTGEN RH (cabinet) — Développeur Full-stack H/F — score 72
+- Canal : via l'annonce France Travail https://candidat.francetravail.fr/offres/recherche/detail/6241960 (compte candidat requis)
+- Destinataire nommé : — (cabinet, client final masqué)
+- PDF à joindre : `cv/main_nextgen-ft_full-stack.pdf` + `cover_letters/cover_nextgen-ft_full-stack.pdf`
+
+## 10. Forums Talents Handicap (relais) — Développeur JAVA H/F — score 72
+- Canal : via l'annonce France Travail https://candidat.francetravail.fr/offres/recherche/detail/6430510 (compte candidat requis)
+- Destinataire nommé : Forums Talents Handicap (relais, employeur réel inconnu)
+- PDF à joindre : `cv/main_talents-handicap_developpeur-java.pdf` + `cover_letters/cover_talents-handicap_developpeur-java.pdf`
+
 ---
 
-Aucun des 6 canaux n'est l'e-mail : pas d'objet de mail à préparer.
+Aucun des 10 canaux n'est l'e-mail : pas d'objet de mail à préparer.
